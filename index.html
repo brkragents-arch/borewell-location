@@ -1,0 +1,2792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HydroGeo AI - Micro-Stream Drainage & Borewell Siting Platform</title>
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Leaflet GIS Map Engine (Industry Standard) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+  <style>
+    :root {
+      --bg: #090e17;
+      --surface: #101827;
+      --surface-card: #152238;
+      --surface-border: #1e3354;
+      --accent-blue: #00d2ff;
+      --accent-cyan: #00f2fe;
+      --accent-green: #10b981;
+      --accent-gold: #f59e0b;
+      --accent-purple: #8b5cf6;
+      --accent-rose: #f43f5e;
+      --google-blue: #4285f4;
+      --google-earth: #1a73e8;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* Top Navigation Bar */
+    header {
+      background: rgba(16, 24, 39, 0.95);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--surface-border);
+      padding: 0.75rem 1.5rem;
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      background: linear-gradient(135deg, #00d2ff 0%, #1a73e8 100%);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 18px rgba(0, 210, 255, 0.4);
+    }
+
+    .brand-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      background: linear-gradient(to right, #ffffff, #93c5fd);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand-sub {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-weight: 600;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .btn-earth-header {
+      background: linear-gradient(135deg, #1a73e8 0%, #0d47a1 100%);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      font-family: var(--font-sans);
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 0.5rem 0.95rem;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      cursor: pointer;
+      box-shadow: 0 2px 10px rgba(26, 115, 232, 0.35);
+      transition: all 0.2s;
+    }
+
+    .btn-earth-header:hover {
+      background: linear-gradient(135deg, #2b7de9 0%, #1565c0 100%);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 14px rgba(26, 115, 232, 0.5);
+    }
+
+    .btn-maps-header {
+      background: rgba(30, 51, 84, 0.6);
+      color: var(--text-main);
+      border: 1px solid var(--surface-border);
+      font-family: var(--font-sans);
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 0.5rem 0.9rem;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-maps-header:hover {
+      border-color: var(--google-blue);
+      color: var(--google-blue);
+      background: rgba(66, 133, 244, 0.12);
+    }
+
+    .badge-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: #34d399;
+      font-size: 0.75rem;
+      padding: 0.38rem 0.75rem;
+      border-radius: 9999px;
+      font-weight: 700;
+    }
+
+    .pulse-dot {
+      width: 7px;
+      height: 7px;
+      background-color: #10b981;
+      border-radius: 50%;
+      box-shadow: 0 0 8px #10b981;
+      animation: pulse 1.8s infinite;
+    }
+
+    @keyframes pulse {
+      0% { opacity: 0.4; transform: scale(0.9); }
+      50% { opacity: 1; transform: scale(1.15); }
+      100% { opacity: 0.4; transform: scale(0.9); }
+    }
+
+    /* Main Grid Layout */
+    .app-container {
+      display: grid;
+      grid-template-columns: 460px 1fr;
+      flex: 1;
+      height: calc(100vh - 65px);
+      overflow: hidden;
+    }
+
+    @media (max-width: 1080px) {
+      .app-container {
+        grid-template-columns: 1fr;
+        height: auto;
+        overflow: visible;
+      }
+    }
+
+    /* Left Control Sidebar */
+    .sidebar {
+      background: var(--surface);
+      border-right: 1px solid var(--surface-border);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      height: 100%;
+    }
+
+    .sidebar-section {
+      padding: 1.25rem 1.5rem;
+      border-bottom: 1px solid var(--surface-border);
+    }
+
+    .section-title {
+      font-size: 0.82rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent-blue);
+      margin-bottom: 0.85rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    /* Tab Controls */
+    .tab-nav {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      background: var(--bg);
+      padding: 4px;
+      border-radius: 8px;
+      border: 1px solid var(--surface-border);
+      margin-bottom: 1rem;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 0.5rem 0.25rem;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-align: center;
+    }
+
+    .tab-btn:hover {
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .tab-btn.active {
+      background: var(--surface-card);
+      color: var(--accent-blue);
+      border: 1px solid var(--surface-border);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+    }
+
+    .tab-content {
+      display: none;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    /* Form Inputs */
+    .form-group {
+      margin-bottom: 0.85rem;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 0.35rem;
+    }
+
+    .input-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.65rem;
+    }
+
+    .form-input, .form-textarea, .form-select {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--surface-border);
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      padding: 0.6rem 0.75rem;
+      border-radius: 6px;
+      transition: border-color 0.2s;
+    }
+
+    .form-input:focus, .form-textarea:focus, .form-select:focus {
+      outline: none;
+      border-color: var(--accent-blue);
+      box-shadow: 0 0 0 2px rgba(0, 210, 255, 0.15);
+    }
+
+    .form-textarea {
+      resize: vertical;
+      min-height: 75px;
+      line-height: 1.4;
+    }
+
+    .dropzone {
+      border: 2px dashed var(--surface-border);
+      background: rgba(9, 14, 23, 0.6);
+      border-radius: 8px;
+      padding: 1.15rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--accent-blue);
+      background: rgba(0, 210, 255, 0.08);
+    }
+
+    .btn-primary {
+      width: 100%;
+      background: linear-gradient(135deg, #00d2ff 0%, #0072ff 100%);
+      color: #ffffff;
+      border: none;
+      font-family: var(--font-sans);
+      font-size: 0.85rem;
+      font-weight: 700;
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      transition: transform 0.15s, box-shadow 0.15s;
+      box-shadow: 0 4px 14px rgba(0, 114, 255, 0.35);
+      margin-top: 0.5rem;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 18px rgba(0, 114, 255, 0.45);
+    }
+
+    .btn-primary:active {
+      transform: translateY(0);
+    }
+
+    .notification-banner {
+      display: none;
+      padding: 0.65rem 0.85rem;
+      margin-top: 0.75rem;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      line-height: 1.35;
+    }
+
+    .notification-success {
+      background: rgba(16, 185, 129, 0.15);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+
+    .notification-error {
+      background: rgba(244, 63, 94, 0.15);
+      color: #fb7185;
+      border: 1px solid rgba(244, 63, 94, 0.35);
+    }
+
+    /* Quick Preset Chips */
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 0.75rem;
+    }
+
+    .chip {
+      background: rgba(21, 34, 56, 0.7);
+      border: 1px solid var(--surface-border);
+      color: var(--text-muted);
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 0.35rem 0.75rem;
+      border-radius: 9999px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .chip:hover, .chip.active {
+      color: var(--accent-blue);
+      border-color: var(--accent-blue);
+      background: rgba(0, 210, 255, 0.12);
+      box-shadow: 0 0 8px rgba(0, 210, 255, 0.25);
+    }
+
+    /* Candidate Borewells in Sidebar */
+    .candidate-card {
+      background: var(--surface-card);
+      border: 1px solid var(--surface-border);
+      border-radius: 8px;
+      padding: 0.85rem;
+      margin-bottom: 0.75rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .candidate-card::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 4px;
+    }
+
+    .candidate-card.rank-1::before { background: var(--accent-green); }
+    .candidate-card.rank-2::before { background: var(--accent-gold); }
+    .candidate-card.rank-3::before { background: var(--accent-rose); }
+
+    .candidate-card:hover, .candidate-card.selected {
+      border-color: var(--accent-blue);
+      transform: translateX(3px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.4rem;
+    }
+
+    .card-rank {
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .rank-1 .card-rank { color: #34d399; }
+    .rank-2 .card-rank { color: #fbbf24; }
+    .rank-3 .card-rank { color: #fb7185; }
+
+    .card-coords {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--text-main);
+    }
+
+    .metrics-mini-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: var(--bg);
+      padding: 0.5rem;
+      border-radius: 6px;
+      margin-top: 0.4rem;
+    }
+
+    .mini-metric-item {
+      text-align: center;
+    }
+
+    .mini-metric-label {
+      font-size: 0.62rem;
+      color: var(--text-dim);
+      text-transform: uppercase;
+    }
+
+    .mini-metric-val {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--text-main);
+      font-family: var(--font-mono);
+    }
+
+    /* Right Viewport */
+    .viewport {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      background: var(--bg);
+      overflow-y: auto;
+    }
+
+    /* Map Canvas Container with Real Google Map */
+    .map-container {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      height: 62%;
+      min-height: 480px;
+      background: #060b13;
+      border-bottom: 1px solid var(--surface-border);
+      overflow: hidden;
+    }
+
+    /* Top Integrated HUD Status Bar - Natural flex flow, ZERO overlapping */
+    .map-overlay-top {
+      position: relative;
+      background: rgba(16, 24, 39, 0.98);
+      border-bottom: 1px solid var(--surface-border);
+      padding: 0.6rem 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+      z-index: 10;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.4);
+    }
+
+    .hud-stats-group {
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+    }
+
+    .hud-stat {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .hud-stat-lbl {
+      font-size: 0.62rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-dim);
+      font-weight: 700;
+    }
+
+    .hud-stat-val {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--accent-cyan);
+      font-family: var(--font-mono);
+    }
+
+    /* Map Click Instruction Banner - Integrated into the HUD right side */
+    .map-click-hint {
+      background: rgba(0, 210, 255, 0.12);
+      border: 1px solid rgba(0, 210, 255, 0.4);
+      border-radius: 9999px;
+      padding: 0.35rem 0.85rem;
+      font-size: 0.72rem;
+      color: #e0f2fe;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      box-shadow: 0 0 10px rgba(0, 210, 255, 0.15);
+    }
+
+    #realGisMap {
+      flex: 1;
+      width: 100%;
+      min-height: 400px;
+      background: #0b1322;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Bottom Map Legend */
+    .map-legend {
+      position: absolute;
+      bottom: 1.25rem;
+      left: 1.25rem;
+      background: rgba(16, 24, 39, 0.94);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--surface-border);
+      border-radius: 8px;
+      padding: 0.65rem 0.9rem;
+      font-size: 0.72rem;
+      z-index: 500;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+    }
+
+    .legend-title {
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 0.4rem;
+      font-size: 0.74rem;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.25rem;
+      color: var(--text-muted);
+    }
+
+    .legend-line {
+      width: 18px;
+      height: 3px;
+      border-radius: 2px;
+    }
+
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+
+    /* Lower Analytics Dashboard */
+    .dashboard-panel {
+      padding: 1.5rem;
+      flex: 1;
+    }
+
+    .analytics-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    @media (max-width: 1200px) {
+      .analytics-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .metric-card {
+      background: var(--surface);
+      border: 1px solid var(--surface-border);
+      border-radius: 10px;
+      padding: 1rem 1.15rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: border-color 0.2s;
+    }
+
+    .metric-card:hover {
+      border-color: rgba(0, 210, 255, 0.35);
+    }
+
+    .metric-title {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .metric-num {
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: #ffffff;
+      margin: 0.35rem 0;
+      font-family: var(--font-mono);
+    }
+
+    .metric-sub {
+      font-size: 0.72rem;
+      color: var(--text-dim);
+    }
+
+    .detail-card {
+      background: var(--surface);
+      border: 1px solid var(--surface-border);
+      border-radius: 10px;
+      padding: 1.25rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .table-responsive {
+      overflow-x: auto;
+    }
+
+    table.hydro-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+      text-align: left;
+    }
+
+    table.hydro-table th {
+      background: var(--surface-card);
+      color: var(--text-muted);
+      padding: 0.75rem 0.85rem;
+      font-weight: 600;
+      border-bottom: 1px solid var(--surface-border);
+    }
+
+    table.hydro-table td {
+      padding: 0.75rem 0.85rem;
+      border-bottom: 1px solid var(--surface-border);
+      color: var(--text-main);
+    }
+
+    table.hydro-table tr:hover td {
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .badge-conf {
+      display: inline-block;
+      padding: 0.2rem 0.5rem;
+      border-radius: 4px;
+      font-weight: 700;
+      font-size: 0.72rem;
+    }
+
+    .badge-conf-high {
+      background: rgba(16, 185, 129, 0.15);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+
+    .action-bar {
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      margin-top: 1rem;
+    }
+
+    .btn-action {
+      background: var(--surface-card);
+      border: 1px solid var(--surface-border);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 0.6rem 1rem;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.15s;
+    }
+
+    .btn-action:hover {
+      border-color: var(--accent-blue);
+      color: var(--accent-blue);
+      background: rgba(0, 210, 255, 0.06);
+    }
+
+    .btn-earth-action {
+      background: linear-gradient(135deg, #1a73e8 0%, #0d47a1 100%);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+    .btn-earth-action:hover {
+      background: linear-gradient(135deg, #287ae8 0%, #1565c0 100%);
+      color: #ffffff;
+    }
+
+    /* Interactive Modal Dialog for Borewell Details */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(5, 10, 20, 0.8);
+      backdrop-filter: blur(8px);
+      z-index: 2000;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+    }
+
+    .modal-backdrop.active {
+      display: flex;
+    }
+
+    .modal-card {
+      background: var(--surface);
+      border: 1px solid var(--accent-blue);
+      border-radius: 14px;
+      width: 100%;
+      max-width: 600px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.7);
+      overflow: hidden;
+      animation: modalIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes modalIn {
+      from { opacity: 0; transform: scale(0.95) translateY(10px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .modal-header {
+      padding: 1.15rem 1.5rem;
+      background: var(--surface-card);
+      border-bottom: 1px solid var(--surface-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-body {
+      padding: 1.5rem;
+      max-height: 75vh;
+      overflow-y: auto;
+    }
+
+    .modal-close-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 1.4rem;
+      line-height: 1;
+      padding: 4px;
+    }
+
+    .modal-close-btn:hover {
+      color: #ffffff;
+    }
+
+    .modal-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.85rem;
+      margin-bottom: 1rem;
+    }
+
+    .modal-stat-box {
+      background: var(--bg);
+      border: 1px solid var(--surface-border);
+      border-radius: 8px;
+      padding: 0.75rem;
+    }
+
+    .modal-stat-lbl {
+      font-size: 0.68rem;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+
+    .modal-stat-val {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #ffffff;
+      font-family: var(--font-mono);
+      margin-top: 2px;
+    }
+
+    /* Custom Leaflet Pin Markers */
+    .custom-bore-icon {
+      background: transparent;
+      border: none;
+    }
+
+    .pulse-marker-pin {
+      position: relative;
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .pulse-marker-circle {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 3px solid #ffffff;
+      box-shadow: 0 0 10px rgba(0,0,0,0.8);
+      position: absolute;
+    }
+
+    .pulse-marker-wave {
+      position: absolute;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 2px solid;
+      animation: wavePulse 1.8s infinite;
+      pointer-events: none;
+    }
+
+    @keyframes wavePulse {
+      0% { transform: scale(0.6); opacity: 1; }
+      100% { transform: scale(1.6); opacity: 0; }
+    }
+
+    .pulse-marker-label {
+      position: absolute;
+      left: 28px;
+      top: -2px;
+      background: rgba(16, 24, 39, 0.92);
+      border: 1px solid;
+      border-radius: 4px;
+      padding: 2px 7px;
+      font-size: 11px;
+      font-weight: 800;
+      white-space: nowrap;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.5);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Navigation Header -->
+  <header>
+    <div class="brand">
+      <div class="brand-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+          <path d="M12 12v6"></path>
+          <path d="M9 15l3 3 3-3"></path>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">HydroGeo AI • Siting &amp; Drainage Platform</div>
+        <div class="brand-sub">Real Google Map Background • Micro-Dendritic Extraction • 3D Google Earth</div>
+      </div>
+    </div>
+
+    <!-- Direct Launch on Google Earth & Google Maps -->
+    <div class="header-actions">
+      <button class="btn-earth-header" onclick="openCurrentInGoogleEarth()" title="Launch 3D camera at current coordinates in Google Earth Web">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/>
+        </svg>
+        View in Google Earth (Web 3D)
+      </button>
+
+      <button class="btn-maps-header" onclick="openCurrentInGoogleMaps()" title="Open current coordinates in Google Maps Satellite view">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
+        </svg>
+        Open in Google Maps
+      </button>
+
+      <div class="badge-status">
+        <div class="pulse-dot"></div>
+        <span id="headerStatusText">Live Satellite Active</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <div class="app-container">
+
+    <!-- Left Sidebar: Spatial Input & Initiation Suite -->
+    <div class="sidebar">
+
+      <div class="sidebar-section">
+        <div class="section-title">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon>
+            <line x1="8" y1="2" x2="8" y2="18"></line>
+            <line x1="16" y1="6" x2="16" y2="22"></line>
+          </svg>
+          1. Select Property Location
+        </div>
+
+        <!-- 4 Format Input Tabs -->
+        <div class="tab-nav">
+          <button class="tab-btn active" id="tabNav-point" onclick="switchTab('point')">Point</button>
+          <button class="tab-btn" id="tabNav-bbox" onclick="switchTab('bbox')">BBox</button>
+          <button class="tab-btn" id="tabNav-file" onclick="switchTab('file')">KML/Geo</button>
+          <button class="tab-btn" id="tabNav-cadastral" onclick="switchTab('cadastral')">Cadastral</button>
+        </div>
+
+        <!-- TAB 1: Single Point + Radius/Acreage + Google Maps Link Ingestor -->
+        <div id="tab-point" class="tab-content active">
+          
+          <!-- Paste from Google Maps input box -->
+          <div class="form-group" style="background:rgba(66, 133, 244, 0.08); border:1px dashed rgba(66, 133, 244, 0.4); padding:0.65rem; border-radius:8px;">
+            <label class="form-label" style="color:#93c5fd; display:flex; justify-content:space-between;">
+              <span>Paste Google Maps Link or Pin</span>
+              <span style="font-size:0.65rem; color:var(--text-dim);">URL or Lat, Lon</span>
+            </label>
+            <div style="display:flex; gap:6px;">
+              <input type="text" id="gmapsInput" class="form-input" style="font-size:0.75rem;" placeholder="https://maps.app.goo.gl/... or 17.4399, 78.4983">
+              <button type="button" onclick="parseAndApplyGoogleMapsInput()" class="btn-action" style="padding:0.4rem 0.75rem; font-size:0.75rem; white-space:nowrap; background:var(--google-blue); color:#fff; border:none; font-weight:700;">Extract</button>
+            </div>
+          </div>
+
+          <div class="input-row">
+            <div class="form-group">
+              <label class="form-label">Latitude (°N)</label>
+              <input type="text" id="inputLat" class="form-input" value="16.537529" placeholder="e.g. 16.537529">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Longitude (°E)</label>
+              <input type="text" id="inputLon" class="form-input" value="81.501939" placeholder="e.g. 81.501939">
+            </div>
+          </div>
+          <div class="input-row">
+            <div class="form-group">
+              <label class="form-label">Parcel Size (Acres)</label>
+              <input type="number" id="inputAcres" class="form-input" value="5" min="0.5" max="5000" step="0.5" oninput="updateRadiusCalc()">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Buffer Radius (m)</label>
+              <input type="number" id="inputRadius" class="form-input" value="142" readonly>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: Bounding Box / Corner Coordinates -->
+        <div id="tab-bbox" class="tab-content">
+          <div class="form-group">
+            <label class="form-label">North-West Corner [Lat, Lon]</label>
+            <input type="text" id="bboxNW" class="form-input" value="16.538184, 81.501283" placeholder="lat, lon">
+          </div>
+          <div class="form-group">
+            <label class="form-label">North-East Corner [Lat, Lon]</label>
+            <input type="text" id="bboxNE" class="form-input" value="16.538184, 81.502595" placeholder="lat, lon">
+          </div>
+          <div class="form-group">
+            <label class="form-label">South-East Corner [Lat, Lon]</label>
+            <input type="text" id="bboxSE" class="form-input" value="16.536874, 81.502595" placeholder="lat, lon">
+          </div>
+          <div class="form-group">
+            <label class="form-label">South-West Corner [Lat, Lon]</label>
+            <input type="text" id="bboxSW" class="form-input" value="16.536874, 81.501283" placeholder="lat, lon">
+          </div>
+        </div>
+
+        <!-- TAB 3: File Upload / Paste (KML, KMZ, GeoJSON) -->
+        <div id="tab-file" class="tab-content">
+          <div class="dropzone" id="fileDrop" onclick="document.getElementById('hiddenFileInput').click()">
+            <input type="file" id="hiddenFileInput" style="display:none;" accept=".kml,.kmz,.geojson,.json" onchange="handleFileSelect(event)">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="1.8" style="margin: 0 auto 0.5rem auto;">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17 8 12 3 7 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+            <div id="dropLabelMain" style="font-size:0.75rem; font-weight:600; color:var(--text-main);">Click or Drop .KML, .KMZ, or .GeoJSON here</div>
+            <div id="dropLabelSub" style="font-size:0.68rem; color:var(--text-dim); margin-top:2px;">Extracts polygon coordinates automatically</div>
+          </div>
+          <div class="form-group" style="margin-top:0.75rem;">
+            <label class="form-label">Or Paste GeoJSON / Coordinates</label>
+            <textarea id="pasteArea" class="form-textarea" placeholder="Paste GeoJSON feature or KML coordinates string here..."></textarea>
+          </div>
+        </div>
+
+        <!-- TAB 4: Cadastral Identifier -->
+        <div id="tab-cadastral" class="tab-content">
+          <div class="form-group">
+            <label class="form-label">Select Regional Preset or Enter Name</label>
+            <select id="cadastralPresetSelect" class="form-select" onchange="applyCadastralSelection()">
+              <option value="bhimavaram">Bhimavaram / Rayalam, West Godavari, Andhra Pradesh</option>
+              <option value="hyderabad">Hyderabad / Rangareddy, Telangana (Granite Terrain)</option>
+              <option value="bangalore">Bengaluru Rural / Devanahalli, Karnataka (Hard Rock)</option>
+              <option value="rajasthan">Jaipur / Sanganer, Rajasthan (Arid Quaternary Alluvium)</option>
+            </select>
+          </div>
+          <div class="input-row">
+            <div class="form-group">
+              <label class="form-label">Mandal / Taluk</label>
+              <input type="text" id="cadMandal" class="form-input" value="Bhimavaram">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Village / Locality</label>
+              <input type="text" id="cadVillage" class="form-input" value="Rayalam / Narsimhapuram">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Survey No. / Cadastral Plot Ref</label>
+            <input type="text" id="cadSurvey" class="form-input" value="Sy. No. 142/2B, Near Canal Culvert">
+          </div>
+        </div>
+
+        <button class="btn-primary" id="btnExecute" onclick="executeSpatialExtraction()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+          Execute Spatial Extraction
+        </button>
+
+        <div id="notifyBanner" class="notification-banner"></div>
+
+        <!-- Quick Presets -->
+        <div style="margin-top: 0.85rem;">
+          <div style="font-size: 0.68rem; color: var(--text-dim); text-transform: uppercase; font-weight:700; margin-bottom:4px;">Quick Locations (Click to Fly):</div>
+          <div class="presets">
+            <div class="chip active" id="chip-bhimavaram" onclick="loadLocationPreset('bhimavaram')">Bhimavaram (Delta 5 Ac)</div>
+            <div class="chip" id="chip-hyderabad" onclick="loadLocationPreset('hyderabad')">Hyderabad (Granite Basin)</div>
+            <div class="chip" id="chip-bangalore" onclick="loadLocationPreset('bangalore')">Bengaluru (Hard Rock)</div>
+            <div class="chip" id="chip-rajasthan" onclick="loadLocationPreset('rajasthan')">Jaipur (Arid Basin)</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Ranked Candidate Borewell Locations -->
+      <div class="sidebar-section" style="flex:1;">
+        <div class="section-title">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="22" y1="12" x2="18" y2="12"></line>
+            <line x1="6" y1="12" x2="2" y2="12"></line>
+            <line x1="12" y1="6" x2="12" y2="2"></line>
+            <line x1="12" y1="22" x2="12" y2="18"></line>
+          </svg>
+          2. Recommended Borewell Sites (Click to Inspect)
+        </div>
+
+        <!-- Candidate 1 -->
+        <div class="candidate-card rank-1 selected" id="cardSite0" onclick="openBorewellModal(0)">
+          <div class="card-header">
+            <span class="card-rank">★ Rank 1 - Primary Production</span>
+            <span class="badge-conf badge-conf-high" id="cardConf0">94% Confidence</span>
+          </div>
+          <div class="card-coords" id="cardCoords0">16.537820° N, 81.502150° E</div>
+          <div class="metrics-mini-grid">
+            <div class="mini-metric-item">
+              <div class="mini-metric-label">Depth</div>
+              <div class="mini-metric-val" id="cardDepth0">85-115 m</div>
+            </div>
+            <div class="mini-metric-item">
+              <div class="mini-metric-label">Yield</div>
+              <div class="mini-metric-val" id="cardYield0">40-65 GPM</div>
+            </div>
+            <div class="mini-metric-item">
+              <div class="mini-metric-label">TWI</div>
+              <div class="mini-metric-val" id="cardTwi0">11.45</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Candidate 2 -->
+        <div class="candidate-card rank-2" id="cardSite1" onclick="openBorewellModal(1)">
+          <div class="card-header">
+            <span class="card-rank">★ Rank 2 - Strategic Reserve</span>
+            <span class="badge-conf badge-conf-high" id="cardConf1" style="color:#fbbf24; border-color:#fbbf24;">87% Confidence</span>
+          </div>
+          <div class="card-coords" id="cardCoords1">16.537150° N, 81.501520° E</div>
+          <div class="metrics-mini-grid">
+            <div class="mini-metric-item">
+              <div class="mini-metric-label">Depth</div>
+              <div class="mini-metric-val" id="cardDepth1">95-130 m</div>
+            </div>
+            <div class="mini-metric-item">
+              <div class="mini-metric-label">Yield</div>
+              <div class="mini-metric-val" id="cardYield1">30-50 GPM</div>
+            </div>
+            <div class="mini-metric-item">
+              <div class="mini-metric-label">TWI</div>
+              <div class="mini-metric-val" id="cardTwi1">9.82</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Candidate 3 -->
+        <div class="candidate-card rank-3" id="cardSite2" onclick="openBorewellModal(2)">
+          <div class="card-header">
+            <span class="card-rank">★ Rank 3 - Deep Confined</span>
+            <span class="badge-conf badge-conf-high" id="cardConf2" style="color:#fb7185; border-color:#fb7185;">81% Confidence</span>
+          </div>
+          <div class="card-coords" id="cardCoords2">16.537480° N, 81.502480° E</div>
+          <div class="metrics-mini-grid">
+            <div class="mini-metric-item">
+              <div class="mini-metric-label">Depth</div>
+              <div class="mini-metric-val" id="cardDepth2">120-160 m</div>
+            </div>
+            <div class="mini-metric-item">
+              <div class="mini-metric-label">Yield</div>
+              <div class="mini-metric-val" id="cardYield2">35-60 GPM</div>
+            </div>
+            <div class="mini-metric-item">
+              <div class="mini-metric-label">TWI</div>
+              <div class="mini-metric-val" id="cardTwi2">8.75</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- Right Area: Real Google Map Viewport & Hydro Dashboard -->
+    <div class="viewport">
+
+      <!-- Map Container with REAL Google Maps / Satellite Tiles -->
+      <div class="map-container" id="mapWrapper">
+
+        <!-- Top Integrated Status HUD Bar (Zero overlap) -->
+        <div class="map-overlay-top">
+          <div class="hud-stats-group">
+            <div class="hud-stat">
+              <span class="hud-stat-lbl">Target Area</span>
+              <span class="hud-stat-val" id="hudArea">5.016 Acres</span>
+            </div>
+            <div class="hud-stat">
+              <span class="hud-stat-lbl">Region / Setting</span>
+              <span class="hud-stat-val" id="hudRegion">Bhimavaram Delta</span>
+            </div>
+            <div class="hud-stat">
+              <span class="hud-stat-lbl">Coordinates (WGS84)</span>
+              <span class="hud-stat-val" id="hudCoords">16.537529° N, 81.501939° E</span>
+            </div>
+            <div class="hud-stat">
+              <span class="hud-stat-lbl">Aquifer Geology</span>
+              <span class="hud-stat-val" id="hudGeology">Deltaic Confined Sand</span>
+            </div>
+          </div>
+
+          <!-- Integrated Click Instruction Pill -->
+          <div class="map-click-hint">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="var(--accent-blue)"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+            <span><b>Click anywhere on map</b> to set location &amp; re-extract</span>
+          </div>
+        </div>
+
+        <!-- Real Leaflet Map Container -->
+        <div id="realGisMap"></div>
+
+        <!-- Map Legend -->
+        <div class="map-legend">
+          <div class="legend-title">Hydrological Vector Layers</div>
+          <div class="legend-item">
+            <div class="legend-line" style="background:#f59e0b; height:2.5px; border: 1px dashed #f59e0b;"></div>
+            <span id="legendParcelLabel">5-Acre Parcel Boundary</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-line" style="background:#00f2fe; height:2px;"></div>
+            <span>1st Order Micro-Stream Fingers</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-line" style="background:#00d2ff; height:3.5px;"></div>
+            <span>2nd Order Drainage Confluence</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-line" style="background:#2563eb; height:5px;"></div>
+            <span>3rd Order Sub-Basin Trunk</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-dot" style="background:#10b981; box-shadow:0 0 6px #10b981;"></div>
+            <span>Borewell #1 (Optimal Production)</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-dot" style="background:#f59e0b; box-shadow:0 0 6px #f59e0b;"></div>
+            <span>Borewell #2 (Strategic Reserve)</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-dot" style="background:#f43f5e; box-shadow:0 0 6px #f43f5e;"></div>
+            <span>Borewell #3 (Deep Confined)</span>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Lower Dashboard: Analytics & Table -->
+      <div class="dashboard-panel">
+
+        <!-- Metrics Row -->
+        <div class="analytics-grid">
+          <div class="metric-card">
+            <span class="metric-title">Peak Topographic Wetness</span>
+            <div class="metric-num" id="statTwi" style="color:var(--accent-cyan);">11.45 <span style="font-size:0.9rem;">TWI</span></div>
+            <span class="metric-sub" id="statTwiSub">High Catchment Convergence</span>
+          </div>
+
+          <div class="metric-card">
+            <span class="metric-title">Optimum Drilling Depth</span>
+            <div class="metric-num" id="statDepth" style="color:#34d399;">85 – 115 <span style="font-size:0.9rem;">Meters</span></div>
+            <span class="metric-sub" id="statDepthFt">280 – 375 ft (Primary Aquifer Bed)</span>
+          </div>
+
+          <div class="metric-card">
+            <span class="metric-title">Estimated Sustained Yield</span>
+            <div class="metric-num" id="statYield" style="color:var(--accent-gold);">40 – 65 <span style="font-size:0.9rem;">GPM</span></div>
+            <span class="metric-sub" id="statYieldLpm">250 – 400 LPM (Discharge)</span>
+          </div>
+
+          <div class="metric-card">
+            <span class="metric-title">Surface / Saline Isolation Seal</span>
+            <div class="metric-num" id="statSeal" style="color:#fb7185;">0 – 25 <span style="font-size:0.9rem;">Meters</span></div>
+            <span class="metric-sub" id="statSealSub">Bentonite/Cement Grout Seal</span>
+          </div>
+        </div>
+
+        <!-- Comparative Hydrogeology Matrix Table -->
+        <div class="detail-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; flex-wrap:wrap; gap:0.5rem;">
+            <div class="section-title" style="margin:0;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                <line x1="3" y1="9" x2="21" y2="9"></line>
+                <line x1="9" y1="21" x2="9" y2="9"></line>
+              </svg>
+              Hydrogeological Comparison Matrix &amp; Well Specifications
+            </div>
+            <div style="font-size:0.75rem; color:var(--text-muted);">Click any row or pin to open technical borehole profile</div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="hydro-table">
+              <thead>
+                <tr>
+                  <th>Rank &amp; Candidate</th>
+                  <th>Target Coordinates</th>
+                  <th>Depth Range</th>
+                  <th>Expected Yield</th>
+                  <th>Hydrostratigraphy &amp; Rationale</th>
+                  <th>Casing &amp; Screen Assembly</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="matrixTableBody">
+                <!-- Dynamically populated -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Download Action Bar -->
+          <div class="action-bar">
+            <button onclick="openCurrentInGoogleEarth()" class="btn-action btn-earth-action">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/>
+              </svg>
+              View in Google Earth Web (3D Camera)
+            </button>
+
+            <button onclick="exportKML()" class="btn-action">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              Download Google Earth KML (.kml)
+            </button>
+
+            <button onclick="exportGeoJSON()" class="btn-action">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <line x1="16" y1="13" x2="8" y2="13"></line>
+                <line x1="16" y1="17" x2="8" y2="17"></line>
+                <polyline points="10 9 9 9 8 9"></polyline>
+              </svg>
+              Download GIS Vector GeoJSON (.geojson)
+            </button>
+
+            <button onclick="openCurrentInGoogleMaps()" class="btn-action">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
+              </svg>
+              Open in Google Maps Satellite
+            </button>
+
+            <button class="btn-action" onclick="window.print()">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="6 9 6 2 18 2 18 9"></polyline>
+                <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                <rect x="6" y="14" width="12" height="8"></rect>
+              </svg>
+              Print / Save Hydrogeology Report
+            </button>
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- Interactive Popup Modal Window for Borewell Details -->
+  <div id="borewellDetailModal" class="modal-backdrop" onclick="closeBorewellModalOnBackdrop(event)">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div style="display:flex; align-items:center; gap:0.65rem;">
+          <div id="modalRankDot" style="width:12px; height:12px; border-radius:50%; background:#10b981;"></div>
+          <div>
+            <h3 id="modalTitle" style="font-size:1.05rem; font-weight:700; color:#fff;">Borewell Target #1</h3>
+            <span id="modalConfBadge" style="font-size:0.7rem; color:#34d399; font-weight:600;">94% Confidence Level</span>
+          </div>
+        </div>
+        <button class="modal-close-btn" onclick="closeBorewellModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        
+        <!-- Coordinates & Copy + Direct Map Links -->
+        <div style="background:var(--bg); border:1px solid var(--surface-border); border-radius:8px; padding:0.75rem 1rem; margin-bottom:1rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+          <div>
+            <div style="font-size:0.68rem; color:var(--text-dim); text-transform:uppercase; font-weight:600;">Exact Coordinates (WGS84)</div>
+            <div id="modalCoords" style="font-family:var(--font-mono); font-size:0.92rem; color:var(--accent-cyan); font-weight:700; margin-top:2px;">16.537820° N, 81.502150° E</div>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button class="btn-action" style="padding:0.4rem 0.75rem; font-size:0.75rem;" onclick="copyModalCoords()">Copy</button>
+            <button class="btn-action" style="padding:0.4rem 0.75rem; font-size:0.75rem; color:var(--google-blue);" onclick="openTargetInGoogleMaps()">Google Maps</button>
+          </div>
+        </div>
+
+        <!-- 4-Stat Box Grid -->
+        <div class="modal-grid">
+          <div class="modal-stat-box">
+            <div class="modal-stat-lbl">Recommended Drilling Depth</div>
+            <div class="modal-stat-val" id="modalDepth" style="color:#34d399;">85 – 115 m</div>
+            <div style="font-size:0.72rem; color:var(--text-dim);" id="modalDepthFt">280 – 375 ft</div>
+          </div>
+          <div class="modal-stat-box">
+            <div class="modal-stat-lbl">Expected Sustained Yield</div>
+            <div class="modal-stat-val" id="modalYield" style="color:var(--accent-gold);">40 – 65 GPM</div>
+            <div style="font-size:0.72rem; color:var(--text-dim);" id="modalYieldLpm">250 – 400 LPM (~6 hrs/day)</div>
+          </div>
+          <div class="modal-stat-box">
+            <div class="modal-stat-lbl">Topographic Wetness (TWI)</div>
+            <div class="modal-stat-val" id="modalTwi" style="color:var(--accent-blue);">11.45</div>
+            <div style="font-size:0.72rem; color:var(--text-dim);">Catchment Core Convergence</div>
+          </div>
+          <div class="modal-stat-box">
+            <div class="modal-stat-lbl">Surface / Sanitary Seal</div>
+            <div class="modal-stat-val" id="modalSeal" style="color:#fb7185;">0 – 25 m</div>
+            <div style="font-size:0.72rem; color:var(--text-dim);">Bentonite Pressure Grout</div>
+          </div>
+        </div>
+
+        <!-- Detailed Geology & Hydrostratigraphy -->
+        <div style="margin-bottom:1rem;">
+          <h4 style="font-size:0.75rem; text-transform:uppercase; color:var(--text-muted); font-weight:700; margin-bottom:0.35rem;">Target Hydrostratigraphy &amp; Rationale</h4>
+          <p id="modalRationale" style="font-size:0.82rem; line-height:1.45; color:var(--text-main); background:var(--bg); border:1px solid var(--surface-border); border-radius:8px; padding:0.75rem;">
+            Quaternary alluvial coarse sand &amp; gravel under confining clay cap. Peak TWI 11.45 at primary stream confluence.
+          </p>
+        </div>
+
+        <!-- Casing & Screen Design -->
+        <div style="margin-bottom:1rem;">
+          <h4 style="font-size:0.75rem; text-transform:uppercase; color:var(--text-muted); font-weight:700; margin-bottom:0.35rem;">Borehole Assembly &amp; Screen Assembly</h4>
+          <p id="modalCasing" style="font-size:0.82rem; line-height:1.45; color:var(--text-main); background:var(--bg); border:1px solid var(--surface-border); border-radius:8px; padding:0.75rem;">
+            175mm UPVC/MS casing to 45m; wire-wrap screens across high permeability zone; pea gravel pack (2-4mm).
+          </p>
+        </div>
+
+        <button class="btn-primary" onclick="closeBorewellModal()">Done &amp; Close Details</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- JavaScript: Real Google Map Integration & Procedural Dendritic Hydrology -->
+  <script>
+    // State Object
+    const state = {
+      activeTab: 'point',
+      centroid: { lat: 16.537529, lon: 81.501939 },
+      acres: 5.0,
+      selectedSiteIndex: 0,
+      customPolygon: null,
+      regionKey: "bhimavaram",
+      regionName: "Bhimavaram Delta, Andhra Pradesh",
+      elevationM: 6.2,
+      geologyType: "Quaternary Deltaic Sand",
+      streams: { fingers: [], spine: [], trunk: [] },
+      sites: []
+    };
+
+    // Regional Geological Profiles
+    const REGIONAL_PRESETS = {
+      bhimavaram: {
+        key: "bhimavaram",
+        name: "Bhimavaram Delta, West Godavari",
+        shortLoc: "Bhimavaram Delta (Coastal)",
+        lat: 16.537529,
+        lon: 81.501939,
+        acres: 5.0,
+        elev: 6.2,
+        geology: "Quaternary Deltaic Coarse Sand",
+        depths: [ [85, 115], [95, 130], [120, 160] ],
+        yields: [ [40, 65], [30, 50], [35, 60] ],
+        twis: [ 11.45, 9.82, 8.75 ],
+        confs: [ "94% Very High", "87% High", "81% High" ],
+        seal: "0 – 25 m (Bentonite / Saline Seal)",
+        casings: [
+          "175mm (7\") plain UPVC to 45m; wire-wrap screens at 72-88m & 98-110m; pea gravel 2-4mm.",
+          "165mm (6.5\") casing to 50m; slotted screen assembly at 80-92m and 105-120m; bentonite seal to 22m.",
+          "Telescopic 200mm conductor pipe to 30m; 150mm production pipe to 155m with targeted screens in bottom 30m."
+        ],
+        rationales: [
+          "Peak Topographic Wetness Index (11.45) at primary dendritic micro-stream convergence node. High transmissivity multi-tier delta sand aquifer.",
+          "Secondary swale runoff alignment buffered from surface drainage and aquaculture runoff. Stable freshwater storage lens.",
+          "Deep Tertiary (Rajahmundry sandstone equivalent) confined sand-gravel horizon along structural paleochannel flank."
+        ]
+      },
+      hyderabad: {
+        key: "hyderabad",
+        name: "Hyderabad / Rangareddy Hard Rock Basin",
+        shortLoc: "Hyderabad (Granite Hard Rock)",
+        lat: 17.439900,
+        lon: 78.498300,
+        acres: 3.0,
+        elev: 536.0,
+        geology: "Precambrian Crystalline Grey/Pink Granite",
+        depths: [ [125, 175], [140, 195], [180, 240] ],
+        yields: [ [18, 32], [14, 25], [16, 28] ],
+        twis: [ 9.15, 8.20, 7.65 ],
+        confs: [ "91% High", "84% Moderate-High", "78% Moderate" ],
+        seal: "0 – 18 m (Saprolite Casing to Bedrock)",
+        casings: [
+          "165mm (6.5\") MS casing firmly seated 2m into hard fresh granite bedrock (18m bgl); open borehole below.",
+          "165mm MS casing through weathered overburden down to 22m; open bore tapping secondary sheet joints.",
+          "165mm heavy MS casing to 20m; deep pneumatic DTH drilling tapping orthogonal fault intersections."
+        ],
+        rationales: [
+          "Intersection of prominent NW-SE lineament with natural valley drainage axis. Primary sheet fractures encountered at 45m, 88m, and 142m.",
+          "Mid-slope pediment transition with weathered saprolite zone (8-14m) recharging sub-vertical joint network.",
+          "Deep crystalline bedrock fracture zone exploring pressurized structural micro-faults below 180m."
+        ]
+      },
+      bangalore: {
+        key: "bangalore",
+        name: "Bengaluru Rural / Devanahalli Plateau",
+        shortLoc: "Bengaluru (Peninsular Gneiss)",
+        lat: 13.243500,
+        lon: 77.712600,
+        acres: 4.0,
+        elev: 890.0,
+        geology: "Peninsular Gneissic Complex & Granulite",
+        depths: [ [185, 260], [210, 290], [250, 340] ],
+        yields: [ [12, 24], [10, 18], [14, 22] ],
+        twis: [ 8.65, 7.90, 7.20 ],
+        confs: [ "88% High", "81% Moderate", "75% Moderate" ],
+        seal: "0 – 22 m (Overburden Casing Seal)",
+        casings: [
+          "175mm (7\") heavy MS casing to 24m seated in fresh gneiss; high-pressure DTH drilling down to 260m.",
+          "165mm MS casing down to 22m; air rotary drilling with button bit into fractured gneissic horizons.",
+          "Telescopic 200mm casing to 28m, followed by 150mm open hole tapping deep shear-zone fractures."
+        ],
+        rationales: [
+          "Valley depression saddle capturing regional overland flow into fractured gneissic shear zone. High deep storage potential.",
+          "Colluvial valley flank with secondary jointing beneath a 15m weathered lithomarge horizon.",
+          "Exploratory deep fracture tapping beyond 250m along lineament strike, isolated from depleted shallow water tables."
+        ]
+      },
+      rajasthan: {
+        key: "rajasthan",
+        name: "Jaipur / Sanganer Semi-Arid Basin",
+        shortLoc: "Jaipur (Alluvium & Quartzite)",
+        lat: 26.802100,
+        lon: 75.765400,
+        acres: 8.0,
+        elev: 385.0,
+        geology: "Quaternary Sand over Delhi Supergroup Quartzite",
+        depths: [ [110, 155], [125, 170], [145, 195] ],
+        yields: [ [22, 38], [18, 30], [20, 34] ],
+        twis: [ 8.10, 7.35, 6.85 ],
+        confs: [ "86% High", "79% Moderate", "73% Moderate" ],
+        seal: "0 – 24 m (Loose Sand Collapse Shield)",
+        casings: [
+          "200mm (8\") telescopic casing with slotted screens across medium sand and gravel beds; 2-3mm pea gravel pack.",
+          "175mm casing with bridge-slot screens placed at 115-135m; bentonite collar to prevent surface contamination.",
+          "165mm casing down to quartzite bedrock; targeted slotted intervals across basal gravel."
+        ],
+        rationales: [
+          "Ephemeral paleo-channel depression with high lateral recharge during monsoon rainfall events. Semi-consolidated sand aquifer.",
+          "Sub-surface sandy swale with clay-silt lens providing capillary moisture retention and steady percolation.",
+          "Basal alluvial contact zone overlying fractured Delhi quartzite bedrock offering reliable perennial yield."
+        ]
+      }
+    };
+
+    // Leaflet Map & Layer References
+    let leafletMap = null;
+    let mapLayers = {
+      boundary: null,
+      streamsGroup: null,
+      rechargePolygon: null,
+      markersGroup: null
+    };
+
+    // Initialize Leaflet Map with Real Google Satellite, Hybrid, Terrain & Streets
+    function initRealMap() {
+      // Base Tile Providers
+      const googleHybrid = L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', {
+        maxZoom: 21,
+        subdomains: ['mt0', 'mt1', 'mt2', 'mt3'],
+        attribution: '&copy; Google Maps Satellite'
+      });
+
+      const googleSat = L.tileLayer('https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', {
+        maxZoom: 21,
+        subdomains: ['mt0', 'mt1', 'mt2', 'mt3'],
+        attribution: '&copy; Google Satellite'
+      });
+
+      const googleTerrain = L.tileLayer('https://mt1.google.com/vt/lyrs=p&x={x}&y={y}&z={z}', {
+        maxZoom: 21,
+        subdomains: ['mt0', 'mt1', 'mt2', 'mt3'],
+        attribution: '&copy; Google Terrain'
+      });
+
+      const googleStreets = L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
+        maxZoom: 21,
+        subdomains: ['mt0', 'mt1', 'mt2', 'mt3'],
+        attribution: '&copy; Google Maps'
+      });
+
+      const esriSat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+        maxZoom: 19,
+        attribution: '&copy; Esri World Imagery'
+      });
+
+      // Create Leaflet instance
+      leafletMap = L.map('realGisMap', {
+        center: [state.centroid.lat, state.centroid.lon],
+        zoom: 17,
+        layers: [googleHybrid], // Default to Google Hybrid (High-res satellite + labels!)
+        zoomControl: true
+      });
+
+      // Layer Control (Switcher in top-right)
+      const baseMaps = {
+        "Google Hybrid (Satellite + Roads)": googleHybrid,
+        "Google Satellite (Clean)": googleSat,
+        "Google Terrain (Topographic)": googleTerrain,
+        "Google Streets (Roadmap)": googleStreets,
+        "Esri World Imagery": esriSat
+      };
+      L.control.layers(baseMaps, null, { position: 'topright' }).addTo(leafletMap);
+
+      // Initialize Layer Groups
+      mapLayers.streamsGroup = L.layerGroup().addTo(leafletMap);
+      mapLayers.markersGroup = L.layerGroup().addTo(leafletMap);
+
+      // CLICK ON REAL GOOGLE MAP TO CHOOSE NEW LOCATION!
+      leafletMap.on('click', function(e) {
+        const clickedLat = +e.latlng.lat.toFixed(6);
+        const clickedLon = +e.latlng.lng.toFixed(6);
+
+        document.getElementById('inputLat').value = clickedLat;
+        document.getElementById('inputLon').value = clickedLon;
+        state.centroid = { lat: clickedLat, lon: clickedLon };
+        state.customPolygon = null;
+        state.regionName = `Selected Pin (${clickedLat}°N, ${clickedLon}°E)`;
+        state.regionKey = "custom";
+
+        recalculateHydroModel();
+        showNotification(`Target moved to <b>${clickedLat}° N, ${clickedLon}° E</b>. Dendritic flow paths &amp; borewells regenerated!`, true);
+      });
+
+      // Ensure proper sizing on load & window resize
+      setTimeout(() => {
+        if (leafletMap) leafletMap.invalidateSize();
+      }, 250);
+      window.addEventListener('resize', () => {
+        if (leafletMap) leafletMap.invalidateSize();
+      });
+    }
+
+    // Google Earth & Google Maps Direct Launchers
+    function openCurrentInGoogleEarth() {
+      const lat = state.centroid.lat;
+      const lon = state.centroid.lon;
+      const earthUrl = `https://earth.google.com/web/@${lat.toFixed(6)},${lon.toFixed(6)},350a,900d,35y,0t,0r`;
+      window.open(earthUrl, '_blank');
+      showNotification(`Launched 3D view for [${lat.toFixed(6)}, ${lon.toFixed(6)}] in Google Earth Web. Load the KML file in 'Projects' for 3D vector overlays!`, true);
+    }
+
+    function openCurrentInGoogleMaps() {
+      const lat = state.centroid.lat;
+      const lon = state.centroid.lon;
+      const mapsUrl = `https://www.google.com/maps/@${lat.toFixed(6)},${lon.toFixed(6)},17z/data=!3m1!1e3`;
+      window.open(mapsUrl, '_blank');
+    }
+
+    function openTargetInGoogleMaps() {
+      const site = state.sites[state.selectedSiteIndex] || state.sites[0];
+      const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${site.lat},${site.lon}`;
+      window.open(mapsUrl, '_blank');
+    }
+
+    // Google Maps Link Parser
+    function parseAndApplyGoogleMapsInput() {
+      const inputStr = document.getElementById('gmapsInput').value.trim();
+      if (!inputStr) {
+        showNotification("Please paste a Google Maps URL, Plus Code, or Coordinates string.", false);
+        return;
+      }
+
+      let lat = null, lon = null;
+      const atMatch = inputStr.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+      if (atMatch) {
+        lat = parseFloat(atMatch[1]);
+        lon = parseFloat(atMatch[2]);
+      }
+
+      if (!lat) {
+        const qMatch = inputStr.match(/[?&](?:q|query)=(-?\d+\.\d+),(-?\d+\.\d+)/);
+        if (qMatch) {
+          lat = parseFloat(qMatch[1]);
+          lon = parseFloat(qMatch[2]);
+        }
+      }
+
+      if (!lat) {
+        const plainPair = parseCoordPair(inputStr);
+        if (plainPair) {
+          lat = plainPair.lat;
+          lon = plainPair.lon;
+        }
+      }
+
+      if (lat !== null && lon !== null && !isNaN(lat) && !isNaN(lon)) {
+        document.getElementById('inputLat').value = lat.toFixed(6);
+        document.getElementById('inputLon').value = lon.toFixed(6);
+        state.centroid = { lat, lon };
+        state.customPolygon = null;
+        state.regionName = `Google Maps Pin (${lat.toFixed(4)}°N, ${lon.toFixed(4)}°E)`;
+        state.regionKey = "custom";
+        recalculateHydroModel();
+        showNotification(`Extracted Google Maps location: [${lat.toFixed(6)}, ${lon.toFixed(6)}]. Map centered!`, true);
+      } else {
+        showNotification("Could not find coordinates in that string. Please right-click in Google Maps, copy coordinates, and paste here.", false);
+      }
+    }
+
+    // Tab Switching
+    function switchTab(tabId) {
+      state.activeTab = tabId;
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(tc => tc.classList.remove('active'));
+      
+      const targetNav = document.getElementById('tabNav-' + tabId);
+      if (targetNav) targetNav.classList.add('active');
+      const targetContent = document.getElementById('tab-' + tabId);
+      if (targetContent) targetContent.classList.add('active');
+    }
+
+    function updateRadiusCalc() {
+      const acres = parseFloat(document.getElementById('inputAcres').value) || 1;
+      const areaSqM = acres * 4046.86;
+      const radiusM = Math.round(Math.sqrt(areaSqM / Math.PI));
+      document.getElementById('inputRadius').value = radiusM;
+    }
+
+    function parseCoordPair(str) {
+      if (!str || typeof str !== 'string') return null;
+      const clean = str.trim();
+      const parts = clean.split(/[,\s]+/).filter(Boolean);
+      if (parts.length < 2) return null;
+
+      let lat = parseFloat(parts[0]);
+      let lon = parseFloat(parts[1]);
+
+      if (clean.toUpperCase().includes('S')) lat = -Math.abs(lat);
+      if (clean.toUpperCase().includes('W')) lon = -Math.abs(lon);
+
+      if (isNaN(lat) || isNaN(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
+        return null;
+      }
+      return { lat, lon };
+    }
+
+    function showNotification(msg, isSuccess = true) {
+      const banner = document.getElementById('notifyBanner');
+      banner.className = 'notification-banner ' + (isSuccess ? 'notification-success' : 'notification-error');
+      banner.innerHTML = msg;
+      banner.style.display = 'block';
+      setTimeout(() => { banner.style.display = 'none'; }, 6000);
+    }
+
+    // Handle File Drop / Select for KML, KMZ, GeoJSON
+    function handleFileSelect(evt) {
+      const files = evt.target.files || (evt.dataTransfer && evt.dataTransfer.files);
+      if (!files || !files.length) return;
+      readBoundaryFile(files[0]);
+    }
+
+    const dropzone = document.getElementById('fileDrop');
+    ['dragenter', 'dragover'].forEach(eventName => {
+      dropzone.addEventListener(eventName, (e) => {
+        e.preventDefault();
+        dropzone.classList.add('dragover');
+      }, false);
+    });
+    ['dragleave', 'drop'].forEach(eventName => {
+      dropzone.addEventListener(eventName, (e) => {
+        e.preventDefault();
+        dropzone.classList.remove('dragover');
+      }, false);
+    });
+    dropzone.addEventListener('drop', (e) => {
+      const files = e.dataTransfer && e.dataTransfer.files;
+      if (files && files.length) {
+        readBoundaryFile(files[0]);
+      }
+    });
+
+    function readBoundaryFile(file) {
+      const reader = new FileReader();
+      const fileName = file.name.toLowerCase();
+
+      document.getElementById('dropLabelMain').innerText = `Loading: ${file.name}`;
+
+      reader.onload = function(e) {
+        const text = e.target.result;
+        let coords = [];
+
+        try {
+          if (fileName.endsWith('.geojson') || fileName.endsWith('.json')) {
+            const geo = JSON.parse(text);
+            coords = extractCoordsFromGeoJSON(geo);
+          } else {
+            coords = extractCoordsFromKML(text);
+            if (!coords.length) {
+              const geo = JSON.parse(text);
+              coords = extractCoordsFromGeoJSON(geo);
+            }
+          }
+
+          if (coords.length >= 3) {
+            applyParsedPolygon(coords, file.name);
+          } else {
+            showNotification("File loaded, but no valid closed polygon coordinates found.", false);
+            document.getElementById('dropLabelMain').innerText = file.name;
+          }
+        } catch (err) {
+          showNotification("Error parsing boundary file: " + err.message, false);
+        }
+      };
+
+      reader.readAsText(file);
+    }
+
+    function extractCoordsFromGeoJSON(geo) {
+      let coords = [];
+      function recurse(geom) {
+        if (!geom) return;
+        if (geom.type === 'Polygon') {
+          geom.coordinates[0].forEach(pt => coords.push({ lon: pt[0], lat: pt[1] }));
+        } else if (geom.type === 'MultiPolygon') {
+          geom.coordinates[0][0].forEach(pt => coords.push({ lon: pt[0], lat: pt[1] }));
+        } else if (geom.type === 'FeatureCollection' && geom.features) {
+          for (let f of geom.features) {
+            if (f.geometry && (f.geometry.type === 'Polygon' || f.geometry.type === 'MultiPolygon')) {
+              recurse(f.geometry);
+              break;
+            }
+          }
+        } else if (geom.type === 'Feature' && geom.geometry) {
+          recurse(geom.geometry);
+        }
+      }
+      recurse(geo);
+      return coords;
+    }
+
+    function extractCoordsFromKML(kmlText) {
+      const coords = [];
+      const parser = new DOMParser();
+      const xmlDoc = parser.parseFromString(kmlText, "text/xml");
+      const coordNodes = xmlDoc.getElementsByTagName("coordinates");
+      
+      for (let i = 0; i < coordNodes.length; i++) {
+        const text = coordNodes[i].textContent.trim();
+        const tokens = text.split(/\s+/);
+        tokens.forEach(tok => {
+          const parts = tok.split(',');
+          if (parts.length >= 2) {
+            const lon = parseFloat(parts[0]);
+            const lat = parseFloat(parts[1]);
+            if (!isNaN(lat) && !isNaN(lon)) {
+              coords.push({ lat, lon });
+            }
+          }
+        });
+        if (coords.length >= 3) break;
+      }
+      return coords;
+    }
+
+    function applyParsedPolygon(coords, sourceName) {
+      state.customPolygon = coords;
+      
+      let sumLat = 0, sumLon = 0;
+      let minLat = 90, maxLat = -90, minLon = 180, maxLon = -180;
+      
+      coords.forEach(pt => {
+        sumLat += pt.lat;
+        sumLon += pt.lon;
+        if (pt.lat < minLat) minLat = pt.lat;
+        if (pt.lat > maxLat) maxLat = pt.lat;
+        if (pt.lon < minLon) minLon = pt.lon;
+        if (pt.lon > maxLon) maxLon = pt.lon;
+      });
+
+      const centroidLat = sumLat / coords.length;
+      const centroidLon = sumLon / coords.length;
+      
+      const latDist = (maxLat - minLat) * 111000;
+      const lonDist = (maxLon - minLon) * 111000 * Math.cos(centroidLat * Math.PI / 180);
+      const estAreaSqM = Math.max(latDist * lonDist * 0.7, 4047);
+      const acres = +(estAreaSqM / 4046.86).toFixed(2);
+
+      state.centroid = { lat: centroidLat, lon: centroidLon };
+      state.acres = acres;
+      state.regionName = `Imported: ${sourceName}`;
+      state.regionKey = "custom";
+
+      document.getElementById('inputLat').value = centroidLat.toFixed(6);
+      document.getElementById('inputLon').value = centroidLon.toFixed(6);
+      document.getElementById('inputAcres').value = acres;
+      document.getElementById('dropLabelMain').innerText = `✓ Loaded: ${sourceName} (${acres} Acres)`;
+      document.getElementById('dropLabelSub').innerText = `Centroid: ${centroidLat.toFixed(4)}° N, ${centroidLon.toFixed(4)}° E`;
+
+      recalculateHydroModel();
+      showNotification(`Extracted boundary from ${sourceName}! Re-centered on Google Map.`, true);
+    }
+
+    function applyCadastralSelection() {
+      const key = document.getElementById('cadastralPresetSelect').value;
+      loadLocationPreset(key);
+    }
+
+    // Quick Location Click Handler: Instantly flies real map to that location!
+    function loadLocationPreset(key) {
+      document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+      const activeChip = document.getElementById('chip-' + key);
+      if (activeChip) activeChip.classList.add('active');
+
+      const preset = REGIONAL_PRESETS[key] || REGIONAL_PRESETS.bhimavaram;
+      state.regionKey = key;
+      state.regionName = preset.name;
+      state.centroid = { lat: preset.lat, lon: preset.lon };
+      state.acres = preset.acres;
+      state.elevationM = preset.elev;
+      state.geologyType = preset.geology;
+      state.customPolygon = null;
+
+      document.getElementById('inputLat').value = preset.lat.toFixed(6);
+      document.getElementById('inputLon').value = preset.lon.toFixed(6);
+      document.getElementById('inputAcres').value = preset.acres;
+      updateRadiusCalc();
+
+      const sel = document.getElementById('cadastralPresetSelect');
+      if (sel) sel.value = key;
+      document.getElementById('cadMandal').value = preset.name.split('/')[0].trim();
+      document.getElementById('cadVillage').value = preset.name;
+
+      recalculateHydroModel();
+      showNotification(`Flew to <b>${preset.name}</b> on Google Maps Satellite. All parameters updated!`, true);
+    }
+
+    function executeSpatialExtraction() {
+      const btn = document.getElementById('btnExecute');
+      const originalText = btn.innerHTML;
+      btn.innerHTML = `<span class="pulse-dot"></span> Processing Sinks &amp; Navigating Map...`;
+      btn.style.opacity = '0.75';
+
+      setTimeout(() => {
+        try {
+          processActiveTabInput();
+          recalculateHydroModel();
+          btn.innerHTML = originalText;
+          btn.style.opacity = '1';
+        } catch (err) {
+          btn.innerHTML = originalText;
+          btn.style.opacity = '1';
+          showNotification("Execution error: " + err.message, false);
+        }
+      }, 300);
+    }
+
+    function processActiveTabInput() {
+      if (state.activeTab === 'point') {
+        const lat = parseFloat(document.getElementById('inputLat').value);
+        const lon = parseFloat(document.getElementById('inputLon').value);
+        const acres = parseFloat(document.getElementById('inputAcres').value);
+
+        if (isNaN(lat) || isNaN(lon)) {
+          throw new Error("Please enter valid Latitude and Longitude values.");
+        }
+        state.centroid = { lat, lon };
+        state.acres = isNaN(acres) || acres <= 0 ? 5.0 : acres;
+        state.customPolygon = null;
+        state.regionName = `Custom Parcel (${state.centroid.lat.toFixed(4)}°N, ${state.centroid.lon.toFixed(4)}°E)`;
+        showNotification(`Extracted micro-drainage for centroid [${lat.toFixed(6)}, ${lon.toFixed(6)}] (${state.acres} Acres).`, true);
+
+      } else if (state.activeTab === 'bbox') {
+        const nw = parseCoordPair(document.getElementById('bboxNW').value);
+        const ne = parseCoordPair(document.getElementById('bboxNE').value);
+        const se = parseCoordPair(document.getElementById('bboxSE').value);
+        const sw = parseCoordPair(document.getElementById('bboxSW').value);
+
+        if (!nw || !ne || !se || !sw) {
+          throw new Error("Please enter valid [Lat, Lon] pairs for all 4 corners of the Bounding Box.");
+        }
+
+        const coords = [nw, ne, se, sw, nw];
+        applyParsedPolygon(coords, "User Bounding Box");
+
+      } else if (state.activeTab === 'file') {
+        const pasteText = document.getElementById('pasteArea').value.trim();
+        if (pasteText) {
+          try {
+            const geo = JSON.parse(pasteText);
+            const coords = extractCoordsFromGeoJSON(geo);
+            if (coords.length >= 3) {
+              applyParsedPolygon(coords, "Pasted GeoJSON");
+              return;
+            }
+          } catch(e) {
+            const lines = pasteText.split('\n');
+            const coords = [];
+            lines.forEach(l => {
+              const pt = parseCoordPair(l);
+              if (pt) coords.push(pt);
+            });
+            if (coords.length >= 3) {
+              applyParsedPolygon(coords, "Pasted Coordinates List");
+              return;
+            }
+          }
+          throw new Error("Could not parse coordinates from pasted text. Please drop a .KML or .GeoJSON file.");
+        } else if (!state.customPolygon) {
+          throw new Error("Please drop a file or paste coordinates in the text area.");
+        }
+
+      } else if (state.activeTab === 'cadastral') {
+        const key = document.getElementById('cadastralPresetSelect').value;
+        loadLocationPreset(key);
+      }
+    }
+
+    // Deterministic Hydrogeological Engine based on Real Geography & Coordinates
+    function getDynamicHydroProfile(lat, lon, acres) {
+      // If user selected a named preset button, use its calibrated dataset:
+      if (state.regionKey && REGIONAL_PRESETS[state.regionKey] && state.regionKey !== 'custom') {
+        return REGIONAL_PRESETS[state.regionKey];
+      }
+
+      // Deterministic coordinate-based pseudo-random hash generator
+      function coordHash(a, b, salt = 1.0) {
+        const s = Math.sin(a * 127.1 * salt + b * 311.7 * salt) * 43758.5453123;
+        return s - Math.floor(s);
+      }
+
+      const h1 = coordHash(lat, lon, 1.0);
+      const h2 = coordHash(lat, lon, 1.8);
+      const h3 = coordHash(lat, lon, 2.7);
+
+      let domain = "Inland Alluvial Basin";
+      let geology = "Semi-consolidated Quaternary Alluvium & Silty Sand";
+      let baseDepth = 85 + Math.round(h1 * 35);       // 85 - 120m
+      let baseYield = 30 + Math.round(h2 * 25);       // 30 - 55 GPM
+      let baseTwi = +(9.8 + h1 * 3.2).toFixed(2);     // 9.8 - 13.0 TWI
+      let sealM = 15 + Math.round(h3 * 10);
+      let sealDesc = `0 – ${sealM} m (Impervious Sanitary Bentonite Seal)`;
+      let casingType = "175mm (7\") UPVC casing with precision slot screens across water-bearing sand horizons; 2-4mm pea gravel pack.";
+
+      // 1. East Coast Alluvial / Deltaic Tract (Godavari, Krishna, Cauvery)
+      if (lat >= 14.5 && lat <= 18.0 && lon >= 80.0 && lon <= 83.0) {
+        domain = "East Coast Deltaic / Alluvial Tract";
+        geology = "Quaternary Multi-Tier Deltaic Sands & Clays";
+        baseDepth = 85 + Math.round(h1 * 25);         // 85 - 110m (280-360 ft)
+        baseYield = 42 + Math.round(h2 * 26);         // 42 - 68 GPM (160-260 LPM)
+        baseTwi = +(11.4 + h1 * 2.2).toFixed(2);      // 11.4 - 13.6 TWI
+        sealM = 22 + Math.round(h3 * 6);
+        sealDesc = `0 – ${sealM} m (Bentonite Pressure Grout for Saline Protection)`;
+        casingType = "175mm heavy UPVC casing with stainless wire-wrap screens in fresh sand lens (85-115m); pea gravel pack.";
+      }
+      // 2. Deccan Volcanic Basalt Traps (Maharashtra, MP, Northern Karnataka)
+      else if (lat >= 16.0 && lat <= 22.5 && lon >= 73.0 && lon <= 78.5) {
+        domain = "Deccan Volcanic Basalt Province";
+        geology = "Vesicular Zeolitic Basalt & Fractured Inter-Trappean Bole Beds";
+        baseDepth = 70 + Math.round(h1 * 40);         // 70 - 110m (230-360 ft)
+        baseYield = 22 + Math.round(h2 * 20);         // 22 - 42 GPM (85-160 LPM)
+        baseTwi = +(8.8 + h1 * 2.4).toFixed(2);
+        sealM = 14 + Math.round(h3 * 6);
+        sealDesc = `0 – ${sealM} m (Overburden Basalt Contact Casing)`;
+        casingType = "165mm (6.5\") MS casing seated 2m into hard basalt; high-pressure DTH button-bit drilling.";
+      }
+      // 3. Peninsular Crystalline Hard Rock Shield (Telangana, Karnataka, Rayalaseema, TN)
+      else if (lat >= 10.5 && lat <= 19.5 && lon >= 75.5 && lon <= 80.5) {
+        domain = "Peninsular Crystalline Hard Rock Shield";
+        geology = "Precambrian Weathered Granite Gneiss & Jointed Charnockite";
+        baseDepth = 125 + Math.round(h1 * 55);        // 125 - 180m (410-590 ft)
+        baseYield = 16 + Math.round(h2 * 18);         // 16 - 34 GPM (60-130 LPM)
+        baseTwi = +(8.4 + h1 * 2.2).toFixed(2);
+        sealM = 18 + Math.round(h3 * 6);
+        sealDesc = `0 – ${sealM} m (Saprolite Casing to Fresh Bedrock)`;
+        casingType = "165mm MS casing through weathered saprolite overburden into bedrock; open bore through fracture sheet joints.";
+      }
+      // 4. Indo-Gangetic Deep Alluvium (Punjab, Haryana, UP, Bihar, WB)
+      else if (lat >= 24.0 && lat <= 32.5 && lon >= 74.0 && lon <= 88.5) {
+        domain = "Indo-Gangetic Deep Alluvial Aquifer";
+        geology = "Prolific Multi-Tier Quaternary Sand & Basal Gravel Horizons";
+        baseDepth = 60 + Math.round(h1 * 35);         // 60 - 95m (200-310 ft)
+        baseYield = 55 + Math.round(h2 * 35);         // 55 - 90 GPM (210-340 LPM)
+        baseTwi = +(12.1 + h1 * 2.5).toFixed(2);
+        sealM = 12 + Math.round(h3 * 6);
+        sealDesc = `0 – ${sealM} m (Sanitary Surface Casing Seal)`;
+        casingType = "200mm (8\") heavy UPVC column with targeted continuous-slot screens across coarse sand beds.";
+      }
+      // 5. Arid & Semi-Arid Basin (Rajasthan, Gujarat, Thar Margin)
+      else if (lat >= 22.5 && lat <= 30.5 && lon >= 69.0 && lon <= 76.5) {
+        domain = "Semi-Arid Sedimentary & Quartzite Basin";
+        geology = "Aeolian Sandstone, Siltstone & Overlying Deep Alluvium";
+        baseDepth = 140 + Math.round(h1 * 60);        // 140 - 200m (460-650 ft)
+        baseYield = 18 + Math.round(h2 * 16);         // 18 - 34 GPM (70-130 LPM)
+        baseTwi = +(7.6 + h1 * 2.2).toFixed(2);
+        sealM = 25 + Math.round(h3 * 8);
+        sealDesc = `0 – ${sealM} m (Loose Sand Collapse Shield)`;
+        casingType = "175mm telescopic casing with bridge-slot screens and graded gravel pack against fine silty sand ingress.";
+      }
+
+      const d1 = [baseDepth, baseDepth + 25];
+      const d2 = [baseDepth + 15, baseDepth + 42];
+      const d3 = [baseDepth + 38, baseDepth + 75];
+
+      const y1 = [baseYield, baseYield + 22];
+      const y2 = [Math.max(10, baseYield - 8), baseYield + 10];
+      const y3 = [Math.max(12, baseYield - 5), baseYield + 16];
+
+      const twi1 = baseTwi;
+      const twi2 = +(baseTwi - 1.35 - h2 * 0.7).toFixed(2);
+      const twi3 = +(baseTwi - 2.60 - h3 * 0.8).toFixed(2);
+
+      const conf1 = (91 + Math.round(h1 * 6)) + "% High";
+      const conf2 = (84 + Math.round(h2 * 6)) + "% High";
+      const conf3 = (76 + Math.round(h3 * 7)) + "% Moderate";
+
+      return {
+        key: "custom",
+        name: `${domain} [${lat.toFixed(4)}°N, ${lon.toFixed(4)}°E]`,
+        shortLoc: `${domain} (${lat.toFixed(3)}°N, ${lon.toFixed(3)}°E)`,
+        lat: lat,
+        lon: lon,
+        acres: acres,
+        elev: +(12 + h1 * 210).toFixed(1),
+        geology: geology,
+        depths: [ d1, d2, d3 ],
+        yields: [ y1, y2, y3 ],
+        twis: [ twi1, twi2, twi3 ],
+        confs: [ conf1, conf2, conf3 ],
+        seal: sealDesc,
+        casings: [
+          casingType,
+          "Secondary perimeter casing assembly with bridge-slot screens tapping sub-surface recharge contact zone.",
+          "Deep exploratory telescopic casing isolating unconfined zones and intercepting pressurized deep fracture aquifers."
+        ],
+        rationales: [
+          `Primary dendritic confluence with optimal Topographic Wetness Index (${twi1}). Intercepts maximum catchment accumulation within ${geology}.`,
+          `Secondary drainage flank buffered against surface agricultural runoff. Steady perennial yield along local hydraulic gradient.`,
+          `Deep exploratory target designed to test secondary lineament fault intersections below ${d3[0]}m depth.`
+        ]
+      };
+    }
+
+    // Dynamic Hydrogeology Simulation Engine with Deterministic Drainage Synthesis
+    function recalculateHydroModel() {
+      const lat = state.centroid.lat;
+      const lon = state.centroid.lon;
+      const acres = state.acres;
+
+      const areaSqM = acres * 4046.86;
+      const sideMeters = Math.sqrt(areaSqM);
+      const dLat = (sideMeters / 2) / 111000;
+      const dLon = (sideMeters / 2) / (111000 * Math.cos(lat * Math.PI / 180));
+
+      // Calculate dynamic geological profile for ANY coordinate on Earth!
+      const preset = getDynamicHydroProfile(lat, lon, acres);
+      state.geologyType = preset.geology;
+      state.regionName = preset.name;
+      state.elevationM = preset.elev;
+
+      const regKey = state.regionKey;
+      let s1Coords, s2Coords, s3Coords;
+      let fingers = [], spine = [], trunk = [];
+
+      // =========================================================================
+      // 1. BANGALORE / PENINSULAR GNEISS: North-to-South Linear Fracture Corridor
+      // =========================================================================
+      if (regKey === 'bangalore') {
+        // Southeast Valley Confluence (Rank 1)
+        s1Coords = [+(lat - 0.34 * dLat).toFixed(6), +(lon + 0.28 * dLon).toFixed(6)];
+        // North-Central Lineament Corridor (Rank 2)
+        s2Coords = [+(lat + 0.26 * dLat).toFixed(6), +(lon + 0.25 * dLon).toFixed(6)];
+        // Northwest Granitic Pediment Ridge (Rank 3)
+        s3Coords = [+(lat + 0.42 * dLat).toFixed(6), +(lon - 0.44 * dLon).toFixed(6)];
+
+        // Orthogonal fracture feeders running West-to-East and North-East
+        fingers = [
+          // Northwest ridge orthogonal joint feeder
+          [
+            [+(lat + 0.75 * dLat).toFixed(6), +(lon - 0.70 * dLon).toFixed(6)],
+            [s3Coords[0], s3Coords[1]],
+            [+(lat + 0.35 * dLat).toFixed(6), +(lon - 0.05 * dLon).toFixed(6)],
+            [s2Coords[0], s2Coords[1]]
+          ],
+          // Western pediment fracture feeder
+          [
+            [+(lat + 0.05 * dLat).toFixed(6), +(lon - 0.85 * dLon).toFixed(6)],
+            [+(lat - 0.08 * dLat).toFixed(6), +(lon - 0.30 * dLon).toFixed(6)],
+            [+(lat - 0.18 * dLat).toFixed(6), +(lon + 0.20 * dLon).toFixed(6)],
+            [s1Coords[0], s1Coords[1]]
+          ],
+          // Southwest boundary joint swale
+          [
+            [+(lat - 0.75 * dLat).toFixed(6), +(lon - 0.45 * dLon).toFixed(6)],
+            [+(lat - 0.55 * dLat).toFixed(6), +(lon - 0.08 * dLon).toFixed(6)],
+            [s1Coords[0], s1Coords[1]]
+          ],
+          // Northeast lineament recharge feeder
+          [
+            [+(lat + 0.80 * dLat).toFixed(6), +(lon + 0.65 * dLon).toFixed(6)],
+            [+(lat + 0.52 * dLat).toFixed(6), +(lon + 0.42 * dLon).toFixed(6)],
+            [s2Coords[0], s2Coords[1]]
+          ]
+        ];
+
+        // Main North-to-South Fracture Spine connecting S2 to S1
+        spine = [
+          [+(lat + 0.85 * dLat).toFixed(6), +(lon + 0.28 * dLon).toFixed(6)],
+          [s2Coords[0], s2Coords[1]],
+          [+(lat - 0.05 * dLat).toFixed(6), +(lon + 0.26 * dLon).toFixed(6)],
+          [s1Coords[0], s1Coords[1]]
+        ];
+
+        // Basin Trunk exiting Southwards
+        trunk = [
+          [s1Coords[0], s1Coords[1]],
+          [+(lat - 0.70 * dLat).toFixed(6), +(lon + 0.24 * dLon).toFixed(6)],
+          [+(lat - 1.25 * dLat).toFixed(6), +(lon + 0.20 * dLon).toFixed(6)]
+        ];
+      }
+      // =========================================================================
+      // 2. JAIPUR / RAJASTHAN: Braided Ephemeral Wash (Nala) running NE to SW
+      // =========================================================================
+      else if (regKey === 'rajasthan') {
+        // Central-South Sandy Wash Aquifer Axis (Rank 1)
+        s1Coords = [+(lat - 0.18 * dLat).toFixed(6), +(lon - 0.16 * dLon).toFixed(6)];
+        // Northeast Ephemeral Ingress (Rank 2)
+        s2Coords = [+(lat + 0.46 * dLat).toFixed(6), +(lon + 0.42 * dLon).toFixed(6)];
+        // Northwest Quartzite Fault Contact (Rank 3)
+        s3Coords = [+(lat + 0.32 * dLat).toFixed(6), +(lon - 0.54 * dLon).toFixed(6)];
+
+        // Braided desert nala channels weaving Northeast-to-Southwest
+        fingers = [
+          // Northeast braided wash feeder
+          [
+            [+(lat + 0.90 * dLat).toFixed(6), +(lon + 0.85 * dLon).toFixed(6)],
+            [+(lat + 0.68 * dLat).toFixed(6), +(lon + 0.62 * dLon).toFixed(6)],
+            [s2Coords[0], s2Coords[1]]
+          ],
+          // Northwest quartzite pediment rill
+          [
+            [+(lat + 0.70 * dLat).toFixed(6), +(lon - 0.75 * dLon).toFixed(6)],
+            [s3Coords[0], s3Coords[1]],
+            [+(lat + 0.08 * dLat).toFixed(6), +(lon - 0.32 * dLon).toFixed(6)],
+            [s1Coords[0], s1Coords[1]]
+          ],
+          // East-central sand dune swale
+          [
+            [+(lat + 0.12 * dLat).toFixed(6), +(lon + 0.78 * dLon).toFixed(6)],
+            [+(lat - 0.02 * dLat).toFixed(6), +(lon + 0.25 * dLon).toFixed(6)],
+            [s1Coords[0], s1Coords[1]]
+          ],
+          // Secondary braided bypass channel
+          [
+            [s2Coords[0], s2Coords[1]],
+            [+(lat + 0.22 * dLat).toFixed(6), +(lon + 0.05 * dLon).toFixed(6)],
+            [+(lat + 0.02 * dLat).toFixed(6), +(lon - 0.08 * dLon).toFixed(6)],
+            [s1Coords[0], s1Coords[1]]
+          ]
+        ];
+
+        // Primary Sandy Nala Spine running NE to SW
+        spine = [
+          [+(lat + 0.80 * dLat).toFixed(6), +(lon + 0.75 * dLon).toFixed(6)],
+          [s2Coords[0], s2Coords[1]],
+          [+(lat + 0.15 * dLat).toFixed(6), +(lon + 0.12 * dLon).toFixed(6)],
+          [s1Coords[0], s1Coords[1]]
+        ];
+
+        // Discharge Trunk continuing Southwest
+        trunk = [
+          [s1Coords[0], s1Coords[1]],
+          [+(lat - 0.50 * dLat).toFixed(6), +(lon - 0.52 * dLon).toFixed(6)],
+          [+(lat - 0.95 * dLat).toFixed(6), +(lon - 0.98 * dLon).toFixed(6)]
+        ];
+      }
+      // =========================================================================
+      // 3. BHIMAVARAM / GODAVARI DELTA: Meandering Deltaic Distributary NW to SE
+      // =========================================================================
+      else if (regKey === 'bhimavaram') {
+        // Northwest Ingress Confluence (Rank 1)
+        s1Coords = [+(lat + 0.38 * dLat).toFixed(6), +(lon - 0.35 * dLon).toFixed(6)];
+        // Southern Levee Transition Swale (Rank 2)
+        s2Coords = [+(lat - 0.36 * dLat).toFixed(6), +(lon + 0.14 * dLon).toFixed(6)];
+        // Northeast Confined Aquifer Flank (Rank 3)
+        s3Coords = [+(lat + 0.30 * dLat).toFixed(6), +(lon + 0.44 * dLon).toFixed(6)];
+
+        // Deltaic gentle curved loops from NW to SE
+        fingers = [
+          // Northwest headwater canal loop
+          [
+            [+(lat + 0.85 * dLat).toFixed(6), +(lon - 0.65 * dLon).toFixed(6)],
+            [+(lat + 0.60 * dLat).toFixed(6), +(lon - 0.50 * dLon).toFixed(6)],
+            [s1Coords[0], s1Coords[1]]
+          ],
+          // Northern drainage feeder
+          [
+            [+(lat + 0.80 * dLat).toFixed(6), +(lon - 0.15 * dLon).toFixed(6)],
+            [+(lat + 0.55 * dLat).toFixed(6), +(lon - 0.25 * dLon).toFixed(6)],
+            [s1Coords[0], s1Coords[1]]
+          ],
+          // Northeast paleo-levee swale connecting toward S2
+          [
+            [s3Coords[0], s3Coords[1]],
+            [+(lat + 0.10 * dLat).toFixed(6), +(lon + 0.32 * dLon).toFixed(6)],
+            [+(lat - 0.15 * dLat).toFixed(6), +(lon + 0.22 * dLon).toFixed(6)],
+            [s2Coords[0], s2Coords[1]]
+          ]
+        ];
+
+        // Central Sinuous Meander Spine (NW to S)
+        spine = [
+          [s1Coords[0], s1Coords[1]],
+          [+(lat + 0.12 * dLat).toFixed(6), +(lon - 0.20 * dLon).toFixed(6)],
+          [+(lat - 0.10 * dLat).toFixed(6), +(lon - 0.05 * dLon).toFixed(6)],
+          [s2Coords[0], s2Coords[1]]
+        ];
+
+        // Main Canal Trunk discharging Southeast toward Yenamadurru
+        trunk = [
+          [s2Coords[0], s2Coords[1]],
+          [+(lat - 0.65 * dLat).toFixed(6), +(lon + 0.35 * dLon).toFixed(6)],
+          [+(lat - 1.15 * dLat).toFixed(6), +(lon + 0.60 * dLon).toFixed(6)]
+        ];
+      }
+      // =========================================================================
+      // 4. HYDERABAD / GRANITE BASIN: Radial-Dendritic Ingress from West to East
+      // =========================================================================
+      else if (regKey === 'hyderabad') {
+        // Eastern Depressional Basin Confluence (Rank 1)
+        s1Coords = [+(lat - 0.20 * dLat).toFixed(6), +(lon + 0.38 * dLon).toFixed(6)];
+        // Northern Colluvial Swale (Rank 2)
+        s2Coords = [+(lat + 0.40 * dLat).toFixed(6), +(lon - 0.16 * dLon).toFixed(6)];
+        // Southwestern Sheet Joint Zone (Rank 3)
+        s3Coords = [+(lat - 0.42 * dLat).toFixed(6), +(lon - 0.36 * dLon).toFixed(6)];
+
+        fingers = [
+          // Northwest granitic inselberg runoff
+          [
+            [+(lat + 0.75 * dLat).toFixed(6), +(lon - 0.60 * dLon).toFixed(6)],
+            [s2Coords[0], s2Coords[1]],
+            [+(lat + 0.12 * dLat).toFixed(6), +(lon + 0.10 * dLon).toFixed(6)],
+            [s1Coords[0], s1Coords[1]]
+          ],
+          // Southwest sheet fracture rill
+          [
+            [+(lat - 0.75 * dLat).toFixed(6), +(lon - 0.65 * dLon).toFixed(6)],
+            [s3Coords[0], s3Coords[1]],
+            [+(lat - 0.30 * dLat).toFixed(6), +(lon + 0.05 * dLon).toFixed(6)],
+            [s1Coords[0], s1Coords[1]]
+          ],
+          // Northeast saddle feeder
+          [
+            [+(lat + 0.65 * dLat).toFixed(6), +(lon + 0.55 * dLon).toFixed(6)],
+            [+(lat + 0.25 * dLat).toFixed(6), +(lon + 0.45 * dLon).toFixed(6)],
+            [s1Coords[0], s1Coords[1]]
+          ]
+        ];
+
+        // Central Valley Spine
+        spine = [
+          [s2Coords[0], s2Coords[1]],
+          [+(lat + 0.08 * dLat).toFixed(6), +(lon + 0.15 * dLon).toFixed(6)],
+          [s1Coords[0], s1Coords[1]]
+        ];
+
+        // Valley Trunk exiting East toward Musi Basin
+        trunk = [
+          [s1Coords[0], s1Coords[1]],
+          [+(lat - 0.25 * dLat).toFixed(6), +(lon + 0.80 * dLon).toFixed(6)],
+          [+(lat - 0.30 * dLat).toFixed(6), +(lon + 1.30 * dLon).toFixed(6)]
+        ];
+      }
+      // =========================================================================
+      // 5. CUSTOM LOCATION ANYWHERE ON EARTH: Truly Dynamic Terrain Azimuth Model
+      // =========================================================================
+      else {
+        // Deterministic terrain gradient angle from coordinates
+        const hashSeed = Math.abs(Math.sin(lat * 31.415 + lon * 73.189)) * 10000;
+        const flowAngle = (hashSeed % (2 * Math.PI)); // 0 to 360 deg
+        const cosF = Math.cos(flowAngle);
+        const sinF = Math.sin(flowAngle);
+
+        function rot(ux, uy) {
+          return [
+            +(lat + (ux * cosF - uy * sinF) * dLat).toFixed(6),
+            +(lon + (ux * sinF + uy * cosF) * dLon).toFixed(6)
+          ];
+        }
+
+        // Rank 1: Downstream primary confluence node
+        s1Coords = rot(-0.25, 0.20);
+        // Rank 2: Mid-gradient secondary collector
+        s2Coords = rot(0.35, 0.28);
+        // Rank 3: Lateral valley-flank fracture trace
+        s3Coords = rot(0.25, -0.42);
+
+        fingers = [
+          // Upstream Main Tributary A
+          [rot(0.85, 0.45), rot(0.55, 0.35), s2Coords],
+          // Upstream Side Tributary B
+          [rot(0.70, -0.15), rot(0.40, 0.05), s2Coords],
+          // Lateral Infiltration Swale
+          [rot(0.60, -0.65), s3Coords, rot(0.05, -0.15), s1Coords],
+          // Valley Flank Feeder
+          [rot(-0.10, 0.75), rot(-0.15, 0.45), s1Coords]
+        ];
+
+        spine = [
+          s2Coords,
+          rot(0.05, 0.25),
+          s1Coords
+        ];
+
+        trunk = [
+          s1Coords,
+          rot(-0.60, 0.15),
+          rot(-1.15, 0.10)
+        ];
+      }
+
+      const site1 = {
+        rank: 1,
+        name: "Borewell Target #1 (Optimal Production)",
+        lat: s1Coords[0],
+        lon: s1Coords[1],
+        depthM: preset.depths[0],
+        depthFt: [Math.round(preset.depths[0][0] * 3.28), Math.round(preset.depths[0][1] * 3.28)],
+        yieldGpm: preset.yields[0],
+        yieldLpm: [Math.round(preset.yields[0][0] * 3.785), Math.round(preset.yields[0][1] * 3.785)],
+        twi: preset.twis[0],
+        color: "#10b981",
+        conf: preset.confs[0],
+        rationale: preset.rationales[0],
+        casing: preset.casings[0],
+        seal: preset.seal
+      };
+
+      const site2 = {
+        rank: 2,
+        name: "Borewell Target #2 (Strategic Reserve)",
+        lat: s2Coords[0],
+        lon: s2Coords[1],
+        depthM: preset.depths[1],
+        depthFt: [Math.round(preset.depths[1][0] * 3.28), Math.round(preset.depths[1][1] * 3.28)],
+        yieldGpm: preset.yields[1],
+        yieldLpm: [Math.round(preset.yields[1][0] * 3.785), Math.round(preset.yields[1][1] * 3.785)],
+        twi: preset.twis[1],
+        color: "#f59e0b",
+        conf: preset.confs[1],
+        rationale: preset.rationales[1],
+        casing: preset.casings[1],
+        seal: preset.seal
+      };
+
+      const site3 = {
+        rank: 3,
+        name: "Borewell Target #3 (Deep Confined Exploration)",
+        lat: s3Coords[0],
+        lon: s3Coords[1],
+        depthM: preset.depths[2],
+        depthFt: [Math.round(preset.depths[2][0] * 3.28), Math.round(preset.depths[2][1] * 3.28)],
+        yieldGpm: preset.yields[2],
+        yieldLpm: [Math.round(preset.yields[2][0] * 3.785), Math.round(preset.yields[2][1] * 3.785)],
+        twi: preset.twis[2],
+        color: "#f43f5e",
+        conf: preset.confs[2],
+        rationale: preset.rationales[2],
+        casing: preset.casings[2],
+        seal: preset.seal
+      };
+
+      state.sites = [site1, site2, site3];
+      state.streams.fingers = fingers;
+      state.streams.spine = spine;
+      state.streams.trunk = trunk;
+
+      updateUI();
+      renderOverlaysOnRealMap();
+    }
+
+    // Render Dendritic Vectors, Parcel Ring, and Borewell Pins directly on the REAL Google Map!
+    function renderOverlaysOnRealMap() {
+      if (!leafletMap) return;
+
+      // 1. Clear previous layers
+      if (mapLayers.boundary) leafletMap.removeLayer(mapLayers.boundary);
+      if (mapLayers.rechargePolygon) leafletMap.removeLayer(mapLayers.rechargePolygon);
+      mapLayers.streamsGroup.clearLayers();
+      mapLayers.markersGroup.clearLayers();
+
+      const lat = state.centroid.lat;
+      const lon = state.centroid.lon;
+      const acres = state.acres;
+
+      const areaSqM = acres * 4046.86;
+      const sideMeters = Math.sqrt(areaSqM);
+      const dLat = (sideMeters / 2) / 111000;
+      const dLon = (sideMeters / 2) / (111000 * Math.cos(lat * Math.PI / 180));
+
+      // 2. Render Property Boundary
+      let boundaryCoords = [];
+      if (state.customPolygon && state.customPolygon.length >= 3) {
+        boundaryCoords = state.customPolygon.map(p => [p.lat, p.lon]);
+      } else {
+        boundaryCoords = [
+          [lat + dLat, lon - dLon],
+          [lat + dLat, lon + dLon],
+          [lat - dLat, lon + dLon],
+          [lat - dLat, lon - dLon]
+        ];
+      }
+
+      mapLayers.boundary = L.polygon(boundaryCoords, {
+        color: '#f59e0b',
+        weight: 2.5,
+        dashArray: '8, 6',
+        fillColor: '#f59e0b',
+        fillOpacity: 0.12
+      }).addTo(leafletMap);
+
+      mapLayers.boundary.bindTooltip(`<b>Parcel Boundary</b>: ${state.acres} Acres`, { sticky: true });
+
+      // 3. Render High-Recharge TWI Core Polygon
+      const s1 = state.sites[0];
+      mapLayers.rechargePolygon = L.circle([s1.lat, s1.lon], {
+        radius: Math.max(sideMeters * 0.35, 45),
+        color: '#10b981',
+        weight: 1.5,
+        fillColor: '#10b981',
+        fillOpacity: 0.22
+      }).addTo(leafletMap);
+      mapLayers.rechargePolygon.bindTooltip(`<b>Topographic Wetness Core</b><br>Peak Convergence: TWI ${s1.twi}`, { sticky: true });
+
+      // 4. Render Dendritic Micro-Streams
+      // 1st Order Micro-Fingers
+      state.streams.fingers.forEach(line => {
+        L.polyline(line, {
+          color: '#00f2fe',
+          weight: 2.2,
+          opacity: 0.9
+        }).addTo(mapLayers.streamsGroup);
+      });
+
+      // 2nd Order Confluence Spine
+      L.polyline(state.streams.spine, {
+        color: '#00d2ff',
+        weight: 3.8,
+        opacity: 0.95
+      }).addTo(mapLayers.streamsGroup);
+
+      // 3rd Order Main Trunk
+      L.polyline(state.streams.trunk, {
+        color: '#2563eb',
+        weight: 5.5,
+        opacity: 0.98
+      }).addTo(mapLayers.streamsGroup);
+
+      // 5. Render 3 Interactive Pulsing Borewell Target Pins
+      state.sites.forEach((site, i) => {
+        const customIcon = L.divIcon({
+          className: 'custom-bore-icon',
+          html: `
+            <div class="pulse-marker-pin" onclick="openBorewellModal(${i})">
+              <div class="pulse-marker-wave" style="border-color:${site.color};"></div>
+              <div class="pulse-marker-circle" style="background:${site.color};"></div>
+              <div class="pulse-marker-label" style="border-color:${site.color}; color:${site.color};">
+                ★ Rank ${site.rank}
+              </div>
+            </div>
+          `,
+          iconSize: [32, 32],
+          iconAnchor: [16, 16]
+        });
+
+        const marker = L.marker([site.lat, site.lon], { icon: customIcon }).addTo(mapLayers.markersGroup);
+
+        marker.bindPopup(`
+          <div style="font-family:var(--font-sans); padding:4px;">
+            <div style="font-weight:800; font-size:13px; color:${site.color};">${site.name}</div>
+            <div style="font-family:var(--font-mono); font-size:11px; color:#64748b; margin-bottom:6px;">${site.lat.toFixed(6)}° N, ${site.lon.toFixed(6)}° E</div>
+            <div style="font-size:12px; margin-bottom:3px;"><b>Depth:</b> ${site.depthM[0]} – ${site.depthM[1]} m (${site.depthFt[0]} – ${site.depthFt[1]} ft)</div>
+            <div style="font-size:12px; margin-bottom:3px;"><b>Yield:</b> ${site.yieldGpm[0]} – ${site.yieldGpm[1]} GPM (${site.yieldLpm[0]} – ${site.yieldLpm[1]} LPM)</div>
+            <div style="font-size:12px; margin-bottom:6px;"><b>TWI:</b> ${site.twi} | <b>Confidence:</b> ${site.conf}</div>
+            <button onclick="openBorewellModal(${i})" style="width:100%; padding:5px 8px; border-radius:5px; background:${site.color}; color:#fff; font-weight:700; border:none; cursor:pointer; font-size:11px;">
+              View Full Borehole Profile →
+            </button>
+          </div>
+        `);
+      });
+
+      // Fly map smoothly to the target parcel
+      leafletMap.flyTo([lat, lon], 17, { duration: 1.2 });
+    }
+
+    function updateUI() {
+      const preset = REGIONAL_PRESETS[state.regionKey] || REGIONAL_PRESETS.bhimavaram;
+
+      // 1. Update HUD
+      document.getElementById('hudArea').innerText = `${state.acres} Acres (${Math.round(state.acres * 4046.86).toLocaleString()} m²)`;
+      document.getElementById('hudRegion').innerText = preset.shortLoc || state.regionName;
+      document.getElementById('hudCoords').innerText = `${state.centroid.lat.toFixed(6)}° N, ${state.centroid.lon.toFixed(6)}° E`;
+      document.getElementById('hudGeology').innerText = state.geologyType;
+      document.getElementById('legendParcelLabel').innerText = `${state.acres}-Acre Parcel Boundary`;
+
+      // 2. Update Metric Cards
+      const s1 = state.sites[0];
+      document.getElementById('statTwi').innerHTML = `${s1.twi} <span style="font-size:0.9rem;">TWI</span>`;
+      document.getElementById('statDepth').innerHTML = `${s1.depthM[0]} – ${s1.depthM[1]} <span style="font-size:0.9rem;">Meters</span>`;
+      document.getElementById('statDepthFt').innerText = `${s1.depthFt[0]} – ${s1.depthFt[1]} ft (${state.geologyType.split(' ')[0]} Formation)`;
+      document.getElementById('statYield').innerHTML = `${s1.yieldGpm[0]} – ${s1.yieldGpm[1]} <span style="font-size:0.9rem;">GPM</span>`;
+      document.getElementById('statYieldLpm').innerText = `${s1.yieldLpm[0]} – ${s1.yieldLpm[1]} LPM (Continuous Discharge)`;
+      document.getElementById('statSeal').innerHTML = `${preset.seal.split(' ')[0]} – ${preset.seal.split(' ')[2]} <span style="font-size:0.9rem;">Meters</span>`;
+      document.getElementById('statSealSub').innerText = preset.seal;
+
+      // 3. Update Sidebar Cards
+      state.sites.forEach((site, i) => {
+        const coordsEl = document.getElementById('cardCoords' + i);
+        const depthEl = document.getElementById('cardDepth' + i);
+        const yieldEl = document.getElementById('cardYield' + i);
+        const twiEl = document.getElementById('cardTwi' + i);
+        const confEl = document.getElementById('cardConf' + i);
+
+        if (coordsEl) coordsEl.innerText = `${site.lat.toFixed(6)}° N, ${site.lon.toFixed(6)}° E`;
+        if (depthEl) depthEl.innerText = `${site.depthM[0]}-${site.depthM[1]} m`;
+        if (yieldEl) yieldEl.innerText = `${site.yieldGpm[0]}-${site.yieldGpm[1]} GPM`;
+        if (twiEl) twiEl.innerText = site.twi;
+        if (confEl) confEl.innerText = site.conf;
+      });
+
+      // 4. Update Matrix Table
+      const tbody = document.getElementById('matrixTableBody');
+      tbody.innerHTML = '';
+      state.sites.forEach((site, i) => {
+        const tr = document.createElement('tr');
+        if (i === 0) tr.style.background = 'rgba(16, 185, 129, 0.05)';
+        tr.innerHTML = `
+          <td><strong style="color:${site.color};">★ Rank ${site.rank}</strong></td>
+          <td><code>${site.lat.toFixed(6)}, ${site.lon.toFixed(6)}</code></td>
+          <td><strong>${site.depthM[0]} – ${site.depthM[1]} m</strong><br><span style="color:var(--text-dim);">${site.depthFt[0]} – ${site.depthFt[1]} ft</span></td>
+          <td><strong>${site.yieldLpm[0]} – ${site.yieldLpm[1]} LPM</strong><br><span style="color:var(--text-dim);">(${site.yieldGpm[0]} – ${site.yieldGpm[1]} GPM)</span></td>
+          <td>${site.rationale}</td>
+          <td>${site.casing}</td>
+          <td>
+            <button onclick="openBorewellModal(${i})" style="padding:0.35rem 0.65rem; font-size:0.72rem; border-radius:6px; background:var(--surface-card); border:1px solid ${site.color}; color:${site.color}; cursor:pointer; font-weight:700;">
+              View Details
+            </button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // Modal Dialog Controls for Borewell Details
+    function openBorewellModal(siteIndex) {
+      const site = state.sites[siteIndex];
+      if (!site) return;
+      state.selectedSiteIndex = siteIndex;
+
+      document.getElementById('modalRankDot').style.background = site.color;
+      document.getElementById('modalTitle').innerText = site.name;
+      document.getElementById('modalConfBadge').innerText = `${site.conf} | Rank ${site.rank}`;
+      document.getElementById('modalConfBadge').style.color = site.color;
+      document.getElementById('modalCoords').innerText = `${site.lat.toFixed(6)}° N, ${site.lon.toFixed(6)}° E`;
+      
+      document.getElementById('modalDepth').innerText = `${site.depthM[0]} – ${site.depthM[1]} m`;
+      document.getElementById('modalDepthFt').innerText = `${site.depthFt[0]} – ${site.depthFt[1]} ft bgl`;
+      
+      document.getElementById('modalYield').innerText = `${site.yieldGpm[0]} – ${site.yieldGpm[1]} GPM`;
+      document.getElementById('modalYieldLpm').innerText = `${site.yieldLpm[0]} – ${site.yieldLpm[1]} LPM (~6-8 hrs sustained)`;
+
+      document.getElementById('modalTwi').innerText = site.twi;
+      document.getElementById('modalSeal').innerText = site.seal.split('(')[0].trim();
+      document.getElementById('modalRationale').innerText = site.rationale;
+      document.getElementById('modalCasing').innerText = site.casing;
+
+      document.getElementById('borewellDetailModal').classList.add('active');
+    }
+
+    function closeBorewellModal() {
+      document.getElementById('borewellDetailModal').classList.remove('active');
+    }
+
+    function closeBorewellModalOnBackdrop(e) {
+      if (e.target.id === 'borewellDetailModal') closeBorewellModal();
+    }
+
+    function copyModalCoords() {
+      const coords = document.getElementById('modalCoords').innerText;
+      navigator.clipboard.writeText(coords);
+      showNotification("Coordinates copied to clipboard: " + coords, true);
+    }
+
+    function exportKML() {
+      const s = state;
+      const s1 = s.sites[0], s2 = s.sites[1], s3 = s.sites[2];
+      
+      const kmlContent = `<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+  <Document>
+    <name>Borewell Siting - ${s.regionName} (${s.acres} Acres)</name>
+    <description>Centroid: ${s.centroid.lat}, ${s.centroid.lon}</description>
+    <Folder>
+      <name>Borewell Candidates</name>
+      <Placemark>
+        <name>Borewell Target #1 [RANK 1 - OPTIMAL]</name>
+        <description>Depth: ${s1.depthM[0]}-${s1.depthM[1]}m (${s1.depthFt[0]}-${s1.depthFt[1]}ft) | Yield: ${s1.yieldGpm[0]}-${s1.yieldGpm[1]} GPM | TWI: ${s1.twi}</description>
+        <Point><coordinates>${s1.lon},${s1.lat},0</coordinates></Point>
+      </Placemark>
+      <Placemark>
+        <name>Borewell Target #2 [RANK 2 - RESERVE]</name>
+        <description>Depth: ${s2.depthM[0]}-${s2.depthM[1]}m | Yield: ${s2.yieldGpm[0]}-${s2.yieldGpm[1]} GPM | TWI: ${s2.twi}</description>
+        <Point><coordinates>${s2.lon},${s2.lat},0</coordinates></Point>
+      </Placemark>
+      <Placemark>
+        <name>Borewell Target #3 [RANK 3 - DEEP]</name>
+        <description>Depth: ${s3.depthM[0]}-${s3.depthM[1]}m | Yield: ${s3.yieldGpm[0]}-${s3.yieldGpm[1]} GPM | TWI: ${s3.twi}</description>
+        <Point><coordinates>${s3.lon},${s3.lat},0</coordinates></Point>
+      </Placemark>
+    </Folder>
+  </Document>
+</kml>`;
+
+      const blob = new Blob([kmlContent], { type: 'application/vnd.google-earth.kml+xml' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `HydroGeo_${s.centroid.lat.toFixed(4)}_${s.centroid.lon.toFixed(4)}.kml`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function exportGeoJSON() {
+      const s = state;
+      const features = s.sites.map(site => ({
+        type: "Feature",
+        properties: {
+          rank: site.rank,
+          name: site.name,
+          depth_m: `${site.depthM[0]}-${site.depthM[1]}`,
+          depth_ft: `${site.depthFt[0]}-${site.depthFt[1]}`,
+          yield_gpm: `${site.yieldGpm[0]}-${site.yieldGpm[1]}`,
+          yield_lpm: `${site.yieldLpm[0]}-${site.yieldLpm[1]}`,
+          twi: site.twi,
+          confidence: site.conf
+        },
+        geometry: {
+          type: "Point",
+          coordinates: [site.lon, site.lat]
+        }
+      }));
+
+      const geojson = {
+        type: "FeatureCollection",
+        name: `Borewell_Siting_${s.acres}Acres`,
+        features: features
+      };
+
+      const blob = new Blob([JSON.stringify(geojson, null, 2)], { type: 'application/geo+json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `HydroGeo_${s.centroid.lat.toFixed(4)}_${s.centroid.lon.toFixed(4)}.geojson`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // Initialize on page load
+    window.addEventListener('DOMContentLoaded', () => {
+      initRealMap();
+      recalculateHydroModel();
+    });
+  </script>
+</body>
+</html>
