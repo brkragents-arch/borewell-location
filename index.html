@@ -911,6 +911,64 @@
       white-space: nowrap;
       box-shadow: 0 2px 8px rgba(0,0,0,0.5);
     }
+
+    /* Custom Leaflet Popup Styling */
+    .bore-custom-popup .leaflet-popup-content-wrapper {
+      background: #101827;
+      color: #f1f5f9;
+      border: 1px solid #1e3354;
+      border-radius: 12px;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.7), 0 10px 10px -5px rgba(0, 0, 0, 0.5);
+      padding: 0;
+      overflow: hidden;
+    }
+    .bore-custom-popup .leaflet-popup-content {
+      margin: 0;
+      line-height: 1.4;
+    }
+    .bore-custom-popup .leaflet-popup-tip {
+      background: #101827;
+      border: 1px solid #1e3354;
+    }
+    .bore-custom-popup a.leaflet-popup-close-button {
+      color: #94a3b8;
+      padding: 8px;
+      top: 6px;
+      right: 6px;
+      font-size: 16px;
+    }
+    .bore-custom-popup a.leaflet-popup-close-button:hover {
+      color: #ffffff;
+    }
+    .bore-popup-card {
+      padding: 12px 14px;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+    .bore-popup-card:hover {
+      background: rgba(255, 255, 255, 0.04);
+    }
+    .bore-popup-cta {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 6px;
+      color: #fff;
+      font-weight: 700;
+      border: none;
+      text-align: center;
+      font-size: 11.5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      margin-top: 8px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+      cursor: pointer;
+      transition: filter 0.15s ease;
+    }
+    .bore-popup-card:hover .bore-popup-cta {
+      filter: brightness(1.15);
+    }
   </style>
 </head>
 <body>
@@ -2578,7 +2636,7 @@
         const customIcon = L.divIcon({
           className: 'custom-bore-icon',
           html: `
-            <div class="pulse-marker-pin" onclick="openBorewellModal(${i})">
+            <div class="pulse-marker-pin" title="Click to view ${site.name} summary">
               <div class="pulse-marker-wave" style="border-color:${site.color};"></div>
               <div class="pulse-marker-circle" style="background:${site.color};"></div>
               <div class="pulse-marker-label" style="border-color:${site.color}; color:${site.color};">
@@ -2592,18 +2650,43 @@
 
         const marker = L.marker([site.lat, site.lon], { icon: customIcon }).addTo(mapLayers.markersGroup);
 
-        marker.bindPopup(`
-          <div style="font-family:var(--font-sans); padding:4px;">
-            <div style="font-weight:800; font-size:13px; color:${site.color};">${site.name}</div>
-            <div style="font-family:var(--font-mono); font-size:11px; color:#64748b; margin-bottom:6px;">${site.lat.toFixed(6)}° N, ${site.lon.toFixed(6)}° E</div>
-            <div style="font-size:12px; margin-bottom:3px;"><b>Depth:</b> ${site.depthM[0]} – ${site.depthM[1]} m (${site.depthFt[0]} – ${site.depthFt[1]} ft)</div>
-            <div style="font-size:12px; margin-bottom:3px;"><b>Yield:</b> ${site.yieldGpm[0]} – ${site.yieldGpm[1]} GPM (${site.yieldLpm[0]} – ${site.yieldLpm[1]} LPM)</div>
-            <div style="font-size:12px; margin-bottom:6px;"><b>TWI:</b> ${site.twi} | <b>Confidence:</b> ${site.conf}</div>
-            <button onclick="openBorewellModal(${i})" style="width:100%; padding:5px 8px; border-radius:5px; background:${site.color}; color:#fff; font-weight:700; border:none; cursor:pointer; font-size:11px;">
-              View Full Borehole Profile →
+        const popupHtml = `
+          <div class="bore-popup-card" onclick="openBorewellModal(${i})" title="Click anywhere to open full borehole profile window">
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; gap:8px;">
+              <div style="font-weight:800; font-size:13px; color:${site.color}; display:flex; align-items:center; gap:6px;">
+                <span style="display:inline-block; width:9px; height:9px; border-radius:50%; background:${site.color}; box-shadow:0 0 6px ${site.color};"></span>
+                ${site.name}
+              </div>
+              <span style="font-size:10px; padding:2px 7px; border-radius:4px; background:rgba(255,255,255,0.08); color:${site.color}; font-weight:800;">Rank ${site.rank}</span>
+            </div>
+            <div style="font-family:var(--font-mono); font-size:11px; color:#94a3b8; margin-bottom:8px; background:#090e17; padding:4px 8px; border-radius:6px; border:1px solid #1e293b;">
+              📍 ${site.lat.toFixed(6)}° N, ${site.lon.toFixed(6)}° E
+            </div>
+            <div style="font-size:12px; margin-bottom:4px; display:flex; justify-content:space-between;">
+              <span style="color:#94a3b8;">Recommended Depth:</span>
+              <strong style="color:#f1f5f9;">${site.depthM[0]} – ${site.depthM[1]} m <span style="font-size:11px; color:#64748b;">(${site.depthFt[0]}–${site.depthFt[1]} ft)</span></strong>
+            </div>
+            <div style="font-size:12px; margin-bottom:4px; display:flex; justify-content:space-between;">
+              <span style="color:#94a3b8;">Expected Yield:</span>
+              <strong style="color:var(--accent-gold);">${site.yieldGpm[0]} – ${site.yieldGpm[1]} GPM</strong>
+            </div>
+            <div style="font-size:12px; margin-bottom:6px; display:flex; justify-content:space-between;">
+              <span style="color:#94a3b8;">Wetness / Conf:</span>
+              <strong style="color:var(--accent-cyan);">${site.twi} TWI <span style="font-size:11px; color:#34d399;">(${site.conf})</span></strong>
+            </div>
+            <button class="bore-popup-cta" style="background:${site.color};">
+              <span>Click for Full Bore Details Window</span>
+              <span style="font-size:14px; font-weight:800;">↗</span>
             </button>
           </div>
-        `);
+        `;
+
+        marker.bindPopup(popupHtml, {
+          className: 'bore-custom-popup',
+          minWidth: 260,
+          maxWidth: 320,
+          offset: [0, -10]
+        });
       });
 
       // Fly map smoothly to the target parcel
@@ -2670,6 +2753,9 @@
 
     // Modal Dialog Controls for Borewell Details
     function openBorewellModal(siteIndex) {
+      if (leafletMap) {
+        leafletMap.closePopup();
+      }
       const site = state.sites[siteIndex];
       if (!site) return;
       state.selectedSiteIndex = siteIndex;
