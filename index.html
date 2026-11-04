@@ -2651,7 +2651,7 @@
         const marker = L.marker([site.lat, site.lon], { icon: customIcon }).addTo(mapLayers.markersGroup);
 
         const popupHtml = `
-          <div class="bore-popup-card" onclick="openBorewellModal(${i})" title="Click anywhere to open full borehole profile window">
+          <div class="bore-popup-card trigger-bore-modal" style="cursor:pointer;" title="Click details to open full borehole window">
             <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; gap:8px;">
               <div style="font-weight:800; font-size:13px; color:${site.color}; display:flex; align-items:center; gap:6px;">
                 <span style="display:inline-block; width:9px; height:9px; border-radius:50%; background:${site.color}; box-shadow:0 0 6px ${site.color};"></span>
@@ -2674,9 +2674,9 @@
               <span style="color:#94a3b8;">Wetness / Conf:</span>
               <strong style="color:var(--accent-cyan);">${site.twi} TWI <span style="font-size:11px; color:#34d399;">(${site.conf})</span></strong>
             </div>
-            <button class="bore-popup-cta" style="background:${site.color};">
-              <span>Click for Full Bore Details Window</span>
-              <span style="font-size:14px; font-weight:800;">↗</span>
+            <button type="button" class="bore-popup-cta trigger-bore-modal" style="background:${site.color}; cursor:pointer;">
+              <span>View Full Bore Details</span>
+              <span style="font-size:15px; font-weight:800;">↗</span>
             </button>
           </div>
         `;
@@ -2686,6 +2686,20 @@
           minWidth: 260,
           maxWidth: 320,
           offset: [0, -10]
+        });
+
+        // Ensure clicking popup details or button immediately opens the full Bore Details modal window
+        marker.on('popupopen', (e) => {
+          const popupNode = e.popup.getElement();
+          if (popupNode) {
+            popupNode.querySelectorAll('.trigger-bore-modal').forEach(el => {
+              el.onclick = function(ev) {
+                ev.preventDefault();
+                ev.stopPropagation();
+                openBorewellModal(i);
+              };
+            });
+          }
         });
       });
 
@@ -2759,6 +2773,15 @@
       const site = state.sites[siteIndex];
       if (!site) return;
       state.selectedSiteIndex = siteIndex;
+
+      // Highlight corresponding candidate card in sidebar
+      [0, 1, 2].forEach(idx => {
+        const c = document.getElementById('cardSite' + idx);
+        if (c) {
+          if (idx === siteIndex) c.classList.add('selected');
+          else c.classList.remove('selected');
+        }
+      });
 
       document.getElementById('modalRankDot').style.background = site.color;
       document.getElementById('modalTitle').innerText = site.name;
